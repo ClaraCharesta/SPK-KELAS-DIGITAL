@@ -64,16 +64,6 @@ app.use(session({
 
 app.use(userIdleTimeout);
 
-// =========================================================
-// SINKRONISASI STATUS PERIODE DENGAN TANGGAL DI DATABASE
-// Dijalankan sebelum semua route (login siswa, halaman admin/operator/kepsek, dll),
-// jadi status periode dan akun siswa selalu mengikuti tanggal terbaru di database.
-//
-// - Dua arah: tanggal dimundurkan -> ditutup, tanggal dimajukan lagi -> aktif lagi.
-// - Dibatasi paling sering sekali per JEDA_SINKRON_MS agar database tidak
-//   dibebani query di setiap request. Permintaan yang bersamaan memakai satu proses yang sama.
-// - Kalau gagal, request tetap lanjut (tidak membuat aplikasi error).
-// =========================================================
 const JEDA_SINKRON_MS = 2000;
 let sinkronTerakhir = 0;
 let sinkronBerjalan = null;

@@ -19,10 +19,6 @@ function tanggalKeString(val) {
     return String(val).split('T')[0];
 }
 
-// Ambil tanggal periode sebagai string 'YYYY-MM-DD'.
-// Utamakan kolom *_str hasil DATE_FORMAT dari MySQL (tidak kena masalah timezone),
-// kalau tidak ada baru fallback ke konversi dari nilai asli.
-// field: 'tanggal_mulai' atau 'tanggal_selesai'
 function tanggalPeriode(p, field) {
     if (!p) return null;
     const str = p[field + '_str'];
@@ -104,10 +100,6 @@ function picuPengingat() {
     }
 }
 
-// Sinkronkan status periode dengan tanggal di database (DUA ARAH):
-// 1) periode aktif yang tanggal selesainya sudah lewat -> ditutup
-// 2) periode terbaru yang ditutup tapi tanggalnya masih berlaku -> dibuka lagi
-// 3) akun siswa periode yang ditutup dinonaktifkan, akun periode yang dibuka lagi diaktifkan
 async function sinkronkanStatusPeriode(idUserLog = null) {
     try {
         const hariIni = hariIniString();
@@ -145,11 +137,6 @@ async function sinkronkanStatusPeriode(idUserLog = null) {
     }
 }
 
-// Urutan prioritas status (berdasarkan data di database):
-// 1. Ditutup  -> status_periode bukan 'aktif' ATAU tanggal selesai sudah lewat
-// 2. Selesai  -> hasil seleksi sudah difinalisasi (dan periode masih berjalan)
-// 3. Belum Aktif -> tanggal mulai belum tiba
-// 4. Aktif
 function computeDisplayStatus(p) {
     const hariIni = hariIniString();
     const tglSelesaiStr = tanggalPeriode(p, 'tanggal_selesai');
@@ -201,7 +188,6 @@ async function validasiTahunAjaran(tahun_ajaran, excludeId = null) {
 const periodeController = {
     async index(req, res) {
         try {
-            // Selalu sinkronkan dulu dengan tanggal di database sebelum data dibaca.
             await sinkronkanStatusPeriode(req.session.user.id_user);
 
             const periodeListRaw = await periodeModel.getAll();
@@ -218,7 +204,6 @@ const periodeController = {
             const terbesar = await periodeModel.getTahunAwalTerbesar();
             const tahunSaran = terbesar !== null ? `${terbesar + 1}/${terbesar + 2}` : '';
 
-            // Pastikan halaman selalu diambil ulang dari server (tidak dari cache browser)
             res.set({
                 'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
                 'Pragma': 'no-cache',

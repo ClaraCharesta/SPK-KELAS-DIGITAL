@@ -1,33 +1,3 @@
-/**
- * Hitung WASPAS untuk seluruh siswa, LENGKAP dengan detail tiap tahap
- * (Matrix Keputusan, Matrix Ternormalisasi, kontribusi WSM & WPM per kriteria).
- *
- * Aturan pemutus nilai seri (tie-breaker), berurutan:
- *   1. Nilai Q lebih tinggi.
- *   2. Jika Q sama: nilai ternormalisasi (r) pada kriteria berbobot terbesar,
- *      lalu kriteria berbobot terbesar berikutnya, dan seterusnya.
- *   3. Jika seluruh kriteria identik: urutan data (id_siswa lebih kecil lebih dulu).
- *
- * @param {Array} siswaData   - array {id_siswa, nama, nilai: {id_kriteria: nilai_mentah, ...}}
- * @param {Array} kriteriaList - array {id_kriteria, nama_kriteria?, jenis: 'benefit'|'cost'}
- * @param {Array} bobotList   - array {id_kriteria, nilai_bobot}
- * @param {number} lambda     - parameter penyeimbang WSM-WPM, default 0.5
- *
- * @returns {Object} {
- *   lambda,
- *   kriteriaList,
- *   bobotMap,          // { id_kriteria: bobot }
- *   maxNilai,          // { id_kriteria: nilai_max }
- *   minNilai,          // { id_kriteria: nilai_min }
- *   urutanKriteria,    // kriteria diurutkan dari bobot terbesar (dipakai tie-breaker)
- *   matrixKeputusan,   // [{ id_siswa, nama, nilai: { id_kriteria: nilai } }]
- *   matrixNormalisasi, // [{ id_siswa, nama, normalisasi: { id_kriteria: r } }]
- *   hasil,             // [{ id_siswa, nama, wsm, wpm, q, ranking, seri, kelompokSeri, alasanSeri, seriPenuh, detailKriteria }]
- *   seri               // { jumlahKelompok, jumlahSiswa, jumlahSeriPenuh, kelompok: [...] }
- * }
- */
-
-// Pembulatan 10 desimal agar selisih floating point tidak dianggap perbedaan nilai.
 function bulat(x) {
     return Math.round(Number(x) * 1e10) / 1e10;
 }
@@ -40,10 +10,6 @@ function hitungWASPAS(siswaData, kriteriaList, bobotList, lambda = 0.5) {
     const bobotMap = {};
     bobotList.forEach(b => { bobotMap[b.id_kriteria] = parseFloat(b.nilai_bobot); });
 
-    // ================================================================
-    // Langkah 1: Cari nilai maksimum & minimum tiap kriteria (dipakai
-    // untuk normalisasi di langkah 3)
-    // ================================================================
     const maxNilai = {};
     const minNilai = {};
     kriteriaList.forEach(k => {
@@ -54,10 +20,6 @@ function hitungWASPAS(siswaData, kriteriaList, bobotList, lambda = 0.5) {
         minNilai[k.id_kriteria] = semuaNilai.length > 0 ? Math.min(...semuaNilai) : 0;
     });
 
-    // ================================================================
-    // Langkah 2: Susun Matrix Keputusan (X)
-    // Nilai kosong (belum diinput) diisi nilai tengah (rata-rata max & min)
-    // ================================================================
     const matrixKeputusan = siswaData.map(siswa => {
         const baris = { id_siswa: siswa.id_siswa, nama: siswa.nama, nilai: {} };
         kriteriaList.forEach(k => {
@@ -69,11 +31,6 @@ function hitungWASPAS(siswaData, kriteriaList, bobotList, lambda = 0.5) {
         return baris;
     });
 
-    // ================================================================
-    // Langkah 3: Normalisasi -> Matrix Ternormalisasi (R)
-    // Benefit : r = nilai / nilai_max
-    // Cost    : r = nilai_min / nilai
-    // ================================================================
     const matrixNormalisasi = matrixKeputusan.map(baris => {
         const normBaris = { id_siswa: baris.id_siswa, nama: baris.nama, normalisasi: {} };
         kriteriaList.forEach(k => {
@@ -89,10 +46,6 @@ function hitungWASPAS(siswaData, kriteriaList, bobotList, lambda = 0.5) {
         return normBaris;
     });
 
-    // ================================================================
-    // Langkah 4: Hitung kontribusi WSM (r x bobot) & WPM (r ^ bobot)
-    // per kriteria, lalu jumlahkan/kalikan jadi total WSM & WPM per siswa
-    // ================================================================
     const hasil = matrixNormalisasi.map(normBaris => {
         let wsm = 0;
         let wpm = 1;
@@ -116,9 +69,6 @@ function hitungWASPAS(siswaData, kriteriaList, bobotList, lambda = 0.5) {
             };
         });
 
-        // ============================================================
-        // Langkah 5: Nilai akhir Q = (lambda x WSM) + ((1 - lambda) x WPM)
-        // ============================================================
         const q = (lambda * wsm) + ((1 - lambda) * wpm);
 
         return {
@@ -135,12 +85,6 @@ function hitungWASPAS(siswaData, kriteriaList, bobotList, lambda = 0.5) {
         };
     });
 
-    // ================================================================
-    // Langkah 6: Urutkan berdasarkan Q tertinggi -> ranking
-    // Jika Q sama, dipakai tie-breaker berbobot (lihat bandingkan()).
-    // ================================================================
-
-    // Kriteria diurutkan dari bobot terbesar (seri bobot -> id_kriteria terkecil).
     const urutanKriteria = kriteriaList
         .slice()
         .sort((a, b) => {
@@ -149,8 +93,6 @@ function hitungWASPAS(siswaData, kriteriaList, bobotList, lambda = 0.5) {
             return Number(a.id_kriteria) - Number(b.id_kriteria);
         });
 
-    // Mengembalikan { nilai, alasan }. nilai < 0 berarti a di atas b.
-    // alasan = null jika diputuskan oleh Q, selain itu penjelasan pemutusnya.
     function bandingkan(a, b) {
         const qa = bulat(a.q);
         const qb = bulat(b.q);
@@ -189,9 +131,6 @@ function hitungWASPAS(siswaData, kriteriaList, bobotList, lambda = 0.5) {
     hasil.sort((a, b) => bandingkan(a, b).nilai);
     hasil.forEach((item, idx) => { item.ranking = idx + 1; });
 
-    // ================================================================
-    // Langkah 7: Deteksi kelompok nilai seri (Q sama) untuk transparansi
-    // ================================================================
     const kelompok = [];
     let sekarang = null;
     let nomor = 0;
@@ -259,10 +198,6 @@ function hitungWASPAS(siswaData, kriteriaList, bobotList, lambda = 0.5) {
     };
 }
 
-/**
- * Menandai kelompok seri yang berada tepat di batas kuota
- * (sebagian anggota masuk kuota, sebagian tidak).
- */
 function tandaiSeriKuota(seri, kuota) {
     const kuotaNum = Number(kuota) || 0;
 

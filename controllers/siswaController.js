@@ -11,23 +11,16 @@ const { isPeriodeSudahMulai, pesanBelumMulai } = require('../utils/periodeHelper
 const { cekBobotFinal } = require('../utils/bobotHelper');
 
 const REGEX_ANGKA_SAJA = /^[0-9]+$/;
-// Untuk nama & pekerjaan: huruf saja (boleh spasi antar kata)
 const REGEX_HURUF_SAJA = /^[A-Za-zÀ-ÖØ-öø-ÿ]+( [A-Za-zÀ-ÖØ-öø-ÿ]+)*$/;
-// Untuk sekolah asal: huruf DAN angka (contoh: "SMPN 1 Padang")
 const REGEX_SEKOLAH = /^[A-Za-zÀ-ÖØ-öø-ÿ0-9]+( [A-Za-zÀ-ÖØ-öø-ÿ0-9]+)*$/;
 
-// NISN resmi terdiri dari 10 digit. Isi null jika ingin tidak membatasi panjang.
 const PANJANG_NISN = 10;
 
-// Nilai bawaan jika pekerjaan orang tua tidak diisi.
 const PEKERJAAN_DEFAULT = 'Tidak bekerja';
 
 const PESAN_SEKOLAH_TIDAK_VALID =
     'Sekolah asal hanya boleh SMP / MTs / SMPLB / Paket B (contoh: SMPN 1 Padang). Data SMA/SMK/MA tidak diterima.';
 
-// ===== Jenjang sekolah asal =====
-// Kata jenjang PERTAMA yang ditemukan di teks menentukan hasilnya,
-// jadi "SMA Negeri 1" ditolak sedangkan "SMPN 3 Padang" diterima.
 const JENJANG_DIIZINKAN = new Set([
     'SMP', 'SMPN', 'SMPS', 'SMPIT', 'SMPLB',
     'MTS', 'MTSN', 'MTSS',
@@ -47,7 +40,6 @@ const JENJANG_DITOLAK = new Set([
 function sekolahAsalValid(teks) {
     let s = String(teks || '').toUpperCase().replace(/\s+/g, ' ').trim();
 
-    // Gabungkan penulisan terpisah: "PAKET B" -> "PAKETB", "SMP LB" -> "SMPLB", dst.
     s = s
         .replace(/\bPAKET\s+([ABC])\b/g, 'PAKET$1')
         .replace(/\bSMP\s+LB\b/g, 'SMPLB')
@@ -55,7 +47,6 @@ function sekolahAsalValid(teks) {
         .replace(/\bSD\s+LB\b/g, 'SDLB');
 
     for (const kata of s.split(' ')) {
-        // Angka di belakang kata diabaikan: "SMPN1" -> "SMPN"
         const m = kata.match(/^([A-Z]+)\d*$/);
         if (!m) continue;
 
@@ -63,31 +54,22 @@ function sekolahAsalValid(teks) {
         if (JENJANG_DITOLAK.has(m[1])) return false;
     }
 
-    // Tidak ada kata jenjang yang dikenali -> tolak.
     return false;
 }
 
-// Rapikan spasi berlebih dan ubah null/undefined menjadi string kosong.
 function rapikan(nilai) {
     return String(nilai === undefined || nilai === null ? '' : nilai).replace(/\s+/g, ' ').trim();
 }
 
-// Pekerjaan opsional: kosong -> "Tidak bekerja".
 function pekerjaanAtauDefault(nilai) {
     return rapikan(nilai) || PEKERJAAN_DEFAULT;
 }
 
-// ===== Pembersih khusus IMPORT EXCEL =====
-// Di Excel sering ada isian aneh (strip "-", tanda kurung, garis miring, dsb).
-// Pekerjaan bersifat opsional, jadi isian yang bukan huruf murni dianggap KOSONG
-// (nanti otomatis menjadi "Tidak bekerja"), bukan membuat baris ditolak.
 function pekerjaanImportBersih(nilai) {
     const teks = rapikan(nilai);
     return REGEX_HURUF_SAJA.test(teks) ? teks : '';
 }
 
-// Sekolah asal dari Excel: titik dan apostrof dihapus ("Mts.s" -> "Mtss", "SMP N. 1" -> "SMP N 1"),
-// tanda baca lain diganti spasi, lalu spasi dirapikan. Validasi jenjang tetap berlaku.
 function sekolahImportBersih(nilai) {
     return rapikan(
         String(nilai === undefined || nilai === null ? '' : nilai)
@@ -102,7 +84,6 @@ const PESAN_BOBOT_BELUM_FINAL =
     'Data siswa baru bisa diinput setelah pembobotan FUCOM selesai dan konsisten. ' +
     'Selesaikan dulu di menu Pembobotan Kriteria.';
 
-// Pesan umum untuk aksi lain di halaman Data Siswa (edit, hapus, ubah minat, template).
 const PESAN_BOBOT_BELUM_FINAL_AKSI =
     'Fitur Data Siswa baru bisa digunakan setelah pembobotan FUCOM selesai dan konsisten. ' +
     'Selesaikan dulu di menu Pembobotan Kriteria.';
@@ -115,11 +96,10 @@ const redirectSuccess = (res, pesan) =>
 
 function hapusFileUpload(req) {
     if (req.file && req.file.path && fs.existsSync(req.file.path)) {
-        try { fs.unlinkSync(req.file.path); } catch (e) { /* abaikan */ }
+        try { fs.unlinkSync(req.file.path); } catch (e) { }
     }
 }
 
-// Validasi input manual (tambah / edit). Pekerjaan orang tua OPSIONAL.
 function validasiDataSiswa(data) {
     const { nisn, nama, sekolah_asal, pekerjaan_ayah, pekerjaan_ibu } = data;
 
@@ -135,15 +115,12 @@ function validasiDataSiswa(data) {
     if (!sekolahBersih || !REGEX_SEKOLAH.test(sekolahBersih)) return 'Sekolah asal wajib diisi (huruf dan angka diperbolehkan, contoh: SMPN 1 Padang).';
     if (!sekolahAsalValid(sekolahBersih)) return PESAN_SEKOLAH_TIDAK_VALID;
 
-    // Pekerjaan opsional: hanya dicek formatnya jika diisi.
     if (ayahBersih && !REGEX_HURUF_SAJA.test(ayahBersih)) return 'Pekerjaan ayah hanya boleh berisi huruf (boleh dikosongkan).';
     if (ibuBersih && !REGEX_HURUF_SAJA.test(ibuBersih)) return 'Pekerjaan ibu hanya boleh berisi huruf (boleh dikosongkan).';
 
     return null;
 }
 
-// Mengecek satu baris hasil import Excel dan mengembalikan daftar alasan gagal.
-// Return null jika baris valid.
 function getAlasanGagalBarisSiswa(row) {
     const alasan = [];
 
@@ -169,9 +146,6 @@ function getAlasanGagalBarisSiswa(row) {
         alasan.push(`kolom ASAL SEKOLAH "${row.sekolah_asal}" bukan SMP / MTs / SMPLB / Paket B`);
     }
 
-    // Pekerjaan orang tua OPSIONAL: kosong diperbolehkan (otomatis "Tidak bekerja").
-    // Pada import Excel, isian aneh sudah dikosongkan lebih dulu oleh pekerjaanImportBersih,
-    // jadi pengecekan ini hanya jaring pengaman.
     if (row.pekerjaan_ayah && !REGEX_HURUF_SAJA.test(row.pekerjaan_ayah)) {
         alasan.push(`kolom PEKERJAAN AYAH "${row.pekerjaan_ayah}" harus berupa huruf`);
     }
@@ -192,7 +166,6 @@ const PESAN_UBAH_MINAT = {
     TIDAK_ADA_PILIHAN: 'Pilih minimal satu siswa.'
 };
 
-// Pesan untuk hapus massal (checklist).
 const PESAN_HAPUS_MASSAL = {
     PERIODE_FINAL: 'Hasil seleksi sudah difinalisasi. Data siswa tidak dapat dihapus.',
     SISWA_TIDAK_DITEMUKAN: 'Siswa yang dipilih tidak ditemukan pada periode aktif.',
@@ -201,7 +174,6 @@ const PESAN_HAPUS_MASSAL = {
 
 const siswaController = {
 
-    // GET /operator/siswa
     async index(req, res) {
         try {
             const periode = await periodeModel.getActivePeriode();
@@ -213,7 +185,6 @@ const siswaController = {
                 filterAwal: req.query.filter || ''
             };
 
-            // app.js memindahkan flash dari session ke res.locals, jadi cek keduanya.
             const akunSiswaFlash =
                 res.locals.akunSiswaFlash ||
                 req.session.akunSiswaFlash ||
@@ -255,9 +226,6 @@ const siswaController = {
         }
     },
 
-    // POST /operator/siswa/create
-    // Hanya bisa jika bobot FUCOM sudah final dan konsisten.
-    // Akun siswa TIDAK dibuat otomatis; operator membuatnya lewat tombol "Buat Akun Siswa".
     async create(req, res) {
         try {
             const periode = await periodeModel.getActivePeriode();
@@ -321,8 +289,6 @@ const siswaController = {
         }
     },
 
-    // POST /operator/siswa/update
-    // Hanya bisa jika bobot FUCOM sudah final dan konsisten.
     async update(req, res) {
         try {
             const { id_siswa, nisn, nama, jenis_kelamin, sekolah_asal, pekerjaan_ayah, pekerjaan_ibu, status_pip_pkh } = req.body;
@@ -351,7 +317,6 @@ const siswaController = {
             const pesanValidasi = validasiDataSiswa({ nisn, nama, sekolah_asal, pekerjaan_ayah, pekerjaan_ibu });
             if (pesanValidasi) return redirectError(res, pesanValidasi);
 
-            // Siswa harus ada dan milik periode aktif.
             const siswa = await siswaModel.getSiswaById(id_siswa);
 
             if (!siswa || Number(siswa.id_periode) !== Number(periode.id_periode)) {
@@ -375,7 +340,6 @@ const siswaController = {
                 status_pip_pkh: status_pip_pkh === 'ya'
             });
 
-            // Username akun siswa = NISN, jadi ikut disamakan jika NISN berubah.
             if (siswa.nisn !== nisnBersih) {
                 const db = require('../config/database');
                 await db.query(
@@ -394,9 +358,6 @@ const siswaController = {
         }
     },
 
-    // POST /operator/siswa/minat
-    // Operator mengubah status minat. Hanya untuk siswa yang masih "Belum merespons".
-    // Hanya bisa jika bobot FUCOM sudah final dan konsisten.
     async ubahMinat(req, res) {
         try {
             const { id_siswa, status_minat } = req.body;
@@ -442,7 +403,6 @@ const siswaController = {
                 `Operator mengubah status minat siswa ${siswa.nama} menjadi ${labelStatus}`
             );
 
-            // Mengubah peserta seleksi mempengaruhi ranking.
             await waspasModel.invalidateHasilJikaAda(periode.id_periode);
 
             return redirectSuccess(
@@ -456,11 +416,6 @@ const siswaController = {
         }
     },
 
-    // POST /operator/siswa/minat-massal
-    // Operator menandai banyak siswa (checklist) sebagai "Berminat" ATAU "Tidak berminat" sekaligus.
-    // Status dikirim lewat field status_minat. Hanya siswa yang punya akun dan masih
-    // "Belum merespons" yang diubah. Untuk "Tidak berminat", akun siswa ikut dinonaktifkan.
-    // Hanya bisa jika bobot FUCOM sudah final dan konsisten.
     async ubahMinatMassal(req, res) {
         try {
             let ids = req.body.id_siswa;
@@ -518,7 +473,6 @@ const siswaController = {
                     `Operator menandai ${hasil.diubah} siswa sebagai ${labelStatus} (checklist massal)`
                 );
 
-                // Mengubah peserta seleksi mempengaruhi ranking.
                 await waspasModel.invalidateHasilJikaAda(periode.id_periode);
             }
 
@@ -546,10 +500,6 @@ const siswaController = {
         }
     },
 
-    // POST /operator/siswa/hapus-massal
-    // Operator menghapus BANYAK siswa sekaligus (checklist) beserta akun dan nilainya.
-    // Aturannya sama dengan tombol input: hanya bisa jika bobot FUCOM sudah final dan konsisten,
-    // dan TIDAK bisa lagi setelah hasil seleksi difinalisasi.
     async hapusMassal(req, res) {
         try {
             let ids = req.body.id_siswa;
@@ -599,7 +549,6 @@ const siswaController = {
                 `Admin menghapus ${hasil.dihapus} data siswa beserta akun dan nilainya (checklist massal)`
             );
 
-            // Peserta seleksi berubah, hasil ranking lama tidak valid lagi.
             await waspasModel.invalidateHasilJikaAda(periode.id_periode);
 
             let pesan = `${hasil.dihapus} siswa berhasil dihapus beserta akun dan nilainya.`;
@@ -615,8 +564,6 @@ const siswaController = {
         }
     },
 
-    // POST /operator/siswa/delete/:id_siswa
-    // Hanya bisa jika bobot FUCOM sudah final dan konsisten.
     async delete(req, res) {
         try {
             const { id_siswa } = req.params;
@@ -653,8 +600,6 @@ const siswaController = {
         }
     },
 
-    // GET /operator/siswa/template
-    // Hanya bisa jika bobot FUCOM sudah final dan konsisten.
     async downloadTemplate(req, res) {
         try {
             const periode = await periodeModel.getActivePeriode();
@@ -674,9 +619,6 @@ const siswaController = {
         }
     },
 
-    // POST /operator/siswa/import
-    // Hanya bisa jika bobot FUCOM sudah final dan konsisten.
-    // Akun siswa TIDAK dibuat otomatis; operator membuatnya lewat tombol "Buat Akun Siswa".
     async importExcel(req, res) {
         try {
             if (!req.file) {
@@ -706,9 +648,6 @@ const siswaController = {
 
             hapusFileUpload(req);
 
-            // Baris Excel = index + 2 (baris 1 = header).
-            // Pekerjaan ayah/ibu: isian aneh (strip, kurung, garis miring, dll) dikosongkan.
-            // Asal sekolah: titik/tanda baca dibersihkan lebih dulu (mis. "Mts.s" -> "Mtss").
             const dataSiswaRaw = jsonData.map((row, idx) => ({
                 baris: idx + 2,
                 nisn: rapikan(row['NISN'] || row['nisn'] || ''),
@@ -737,7 +676,6 @@ const siswaController = {
                         alasan
                     });
                 } else {
-                    // Baris valid: pekerjaan kosong otomatis menjadi "Tidak bekerja".
                     dataSiswa.push({
                         ...row,
                         pekerjaan_ayah: pekerjaanAtauDefault(row.pekerjaan_ayah),
@@ -765,7 +703,6 @@ const siswaController = {
                 return redirectError(res, pesanGagalTotal);
             }
 
-            // Duplikat NISN (dalam file maupun dengan data yang sudah ada) ditolak di bulkInsert.
             const hasil = await siswaModel.bulkInsert(dataSiswa, periode.id_periode);
 
             await userModel.logActivity(req.session.user.id_user, `Admin mengimpor ${hasil.berhasil} data siswa dari Excel`);

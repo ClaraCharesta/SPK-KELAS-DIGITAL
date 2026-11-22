@@ -4,7 +4,6 @@ function formatAngka(v) {
     return String(v).replace('.', ',');
 }
 
-// Validasi input. Melempar Error dengan pesan yang bisa langsung ditampilkan ke user.
 function validasiMasukan(kriteriaOrder, phi) {
     if (!Array.isArray(kriteriaOrder) || kriteriaOrder.length < 2) {
         throw new Error('Perhitungan FUCOM membutuhkan minimal 2 kriteria.');
@@ -31,9 +30,6 @@ function validasiMasukan(kriteriaOrder, phi) {
     });
 }
 
-// DFC (χ) = deviasi maksimum dari dua jenis syarat FUCOM:
-//   |w_k / w_(k+1) - φk|              untuk k = 1 .. n-1
-//   |w_k / w_(k+2) - φk · φ(k+1)|     untuk k = 1 .. n-2
 function hitungDFC(bobot, phi) {
     const n = bobot.length;
     let deviasiMaks = 0;
@@ -65,12 +61,10 @@ function hitungFUCOM(kriteriaOrder, comparisonValues) {
         rasio.push(rasio[k - 1] * phi[k - 1]);
     }
 
-    // Bobot mentah proporsional dengan 1 / rasio, lalu dinormalisasi sehingga jumlahnya 1.
     const mentah = rasio.map(function (r) { return 1 / r; });
     const total = mentah.reduce(function (a, b) { return a + b; }, 0);
     const bobot = mentah.map(function (w) { return w / total; });
 
-    // Dibulatkan agar sisa galat floating point (~1e-16) tidak tampil sebagai angka aneh.
     const dfc = Number(hitungDFC(bobot, phi).toFixed(PEMBULATAN_DFC));
 
     const hasilBobot = kriteriaOrder.map(function (k, idx) {
@@ -83,7 +77,5 @@ function hitungFUCOM(kriteriaOrder, comparisonValues) {
 
     return { bobot: hasilBobot, dfc: dfc };
 }
-
-
 
 module.exports = { hitungFUCOM, hitungDFC };

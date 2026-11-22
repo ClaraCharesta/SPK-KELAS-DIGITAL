@@ -32,7 +32,7 @@
                 <div class="profile-cover">
                     <div class="profile-cover-content">
 
-                        <div class="profile-avatar-wrapper">
+                        <div class="profile-avatar-wrapper" onclick="bukaPilihanFoto()" title="Klik untuk mengubah foto profil">
                             <% if (userData.foto_profil) { %>
                                 <img
                                     src="/img/profile/<%= userData.foto_profil %>"
@@ -45,7 +45,7 @@
                                 </div>
                             <% } %>
 
-                            <label for="inputFoto" class="profile-avatar-edit">
+                            <label class="profile-avatar-edit" style="cursor:pointer;">
                                 <i class="bi bi-camera-fill"></i>
                             </label>
                         </div>
@@ -80,6 +80,13 @@
                         onchange="document.getElementById('formFoto').submit()"
                     >
                 </form>
+
+                <form
+                    action="/profile/hapus-foto"
+                    method="POST"
+                    id="formHapusFoto"
+                    style="display:none;"
+                ></form>
 
                 <div class="profile-grid">
 
@@ -192,5 +199,77 @@
             </div>
         </div>
     </div>
+
+    <!-- Popup pilihan foto profil -->
+    <div class="pf-modal-overlay" id="pfModalOverlay" onclick="if (event.target === this) tutupPilihanFoto()">
+        <div class="pf-modal-box">
+
+            <!-- Langkah 1: pilihan -->
+            <div id="pfLangkahPilih">
+                <h3>Foto Profil</h3>
+                <p>Apa yang ingin kamu lakukan dengan foto profil?</p>
+
+                <div class="pf-modal-footer">
+                    <button type="button" class="pf-btn-batal" onclick="tutupPilihanFoto()">
+                        Batal
+                    </button>
+
+                    <% if (userData.foto_profil) { %>
+                        <button type="button" class="pf-btn-hapus" onclick="tampilkanKonfirmasiHapus()">
+                            <i class="bi bi-trash-fill"></i> Hapus Foto
+                        </button>
+                    <% } %>
+
+                    <button type="button" class="btn-primary" onclick="pilihFileFoto()">
+                        <i class="bi bi-camera-fill"></i>
+                        <%= userData.foto_profil ? 'Ganti Foto' : 'Tambah Foto' %>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Langkah 2: konfirmasi hapus -->
+            <div id="pfLangkahHapus" style="display:none;">
+                <h3>Hapus Foto Profil?</h3>
+                <p>Foto profil akan dihapus dan diganti dengan ikon default. Tindakan ini tidak dapat dibatalkan.</p>
+
+                <div class="pf-modal-footer">
+                    <button type="button" class="pf-btn-batal" onclick="tutupPilihanFoto()">
+                        Batal
+                    </button>
+
+                    <button type="button" class="pf-btn-hapus" onclick="document.getElementById('formHapusFoto').submit()">
+                        <i class="bi bi-trash-fill"></i> Ya, Hapus
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        function bukaPilihanFoto() {
+            document.getElementById('pfLangkahPilih').style.display = 'block';
+            document.getElementById('pfLangkahHapus').style.display = 'none';
+            document.getElementById('pfModalOverlay').classList.add('show');
+        }
+
+        function tutupPilihanFoto() {
+            document.getElementById('pfModalOverlay').classList.remove('show');
+        }
+
+        function pilihFileFoto() {
+            tutupPilihanFoto();
+            document.getElementById('inputFoto').click();
+        }
+
+        function tampilkanKonfirmasiHapus() {
+            document.getElementById('pfLangkahPilih').style.display = 'none';
+            document.getElementById('pfLangkahHapus').style.display = 'block';
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') tutupPilihanFoto();
+        });
+    </script>
 </body>
 </html>
