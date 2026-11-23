@@ -4,8 +4,6 @@ const waspasModel = require('../models/waspasModel');
 const pengingatModel = require('../models/pengingatModel');
 const { sendPengingatPeriodeEmail } = require('../utils/pengingatMailer');
 
-// Sisa hari berapa saja email dikirim. 0 = hari terakhir periode (berakhir hari ini).
-// Ubah sesuka hati, contoh: [7, 3, 2, 1, 0]
 const HARI_PENGINGAT = [7, 6, 5, 4, 3, 2, 1, 0];
 
 const PESAN_PER_ROLE = {
@@ -13,9 +11,7 @@ const PESAN_PER_ROLE = {
         peran: 'Admin',
         tugas: [
             'Ingatkan Operator agar data siswa dan nilai segera dilengkapi.',
-            'Pastikan pembobotan FUCOM dan perankingan WASPAS sudah dijalankan sebelum periode berakhir.',
-            'Jika memang butuh waktu lebih, kamu bisa memperpanjang tanggal periode lewat menu Kelola Periode.'
-        ]
+            'Pastikan pembobotan FUCOM dan perankingan WASPAS sudah dijalankan sebelum periode berakhir.'        ]
     },
     operator: {
         peran: 'Operator',
@@ -34,7 +30,7 @@ const PESAN_PER_ROLE = {
     }
 };
 
-// Dipakai kalau nilai role di database tidak dikenali, supaya user TIDAK dilewati diam-diam.
+
 const PESAN_DEFAULT = {
     peran: 'Pengguna Sistem',
     tugas: [
@@ -86,8 +82,7 @@ function jeda(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-// Menutup otomatis semua periode aktif yang tanggal selesainya sudah lewat.
-// Data TIDAK dihapus; hanya status ditutup dan akun siswa dinonaktifkan.
+
 async function tutupPeriodeKedaluwarsa() {
     const daftar = await pengingatModel.getPeriodeAktifKedaluwarsa();
     if (daftar.length === 0) return 0;
@@ -104,9 +99,7 @@ async function tutupPeriodeKedaluwarsa() {
 
 let sedangKirim = false;
 
-// Aman dipanggil berkali-kali (tiap jam, saat server nyala, setelah admin ubah periode).
-// Tiap user tetap hanya menerima MAKSIMAL 1 email per periode per hari
-// karena dijaga UNIQUE key di tabel pengingat_periode.
+
 async function kirimPengingatHarian() {
     if (sedangKirim) {
         console.log('[PENGINGAT] Pengecekan sebelumnya masih berjalan, dilewati.');
@@ -201,17 +194,15 @@ function mulaiJadwal() {
 
     console.log('[PENGINGAT] Jadwal pengingat dan penutupan otomatis diaktifkan.');
 
-    // Tutup periode kedaluwarsa setiap hari pukul 00:05 WIB
     cron.schedule('5 0 * * *', async () => {
         try { await tutupPeriodeKedaluwarsa(); }
         catch (e) { console.error('[PERIODE] Gagal tutup otomatis:', e); }
     }, { timezone: 'Asia/Jakarta' });
 
-    // Cek pengingat SETIAP JAM (menit ke-0). Email pertama hari itu terkirim di jam pengecekan
-    // pertama yang menemukan periode di rentang pengingat; pengecekan berikutnya tidak mengirim dobel.
+    
     cron.schedule('0 * * * *', () => { kirimPengingatHarian(); }, { timezone: 'Asia/Jakarta' });
 
-    // Catch-up saat server baru menyala (aman, karena ada log anti-dobel)
+
     setTimeout(async () => {
         try { await tutupPeriodeKedaluwarsa(); } catch (e) { console.error(e); }
         kirimPengingatHarian();

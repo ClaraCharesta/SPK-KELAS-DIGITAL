@@ -1518,3 +1518,215 @@ tr.baris-besar td { background:#fffaf0; }
 .pf-btn-hapus:hover {
     background: #c0392b;
 }
+
+/* =====================================================================
+   HALAMAN WASPAS  (dipindah dari <style> dan atribut style="" di
+   views/operator/waspas.ejs)
+   Aturan tabel di-scope ke .waspas-page supaya halaman lain yang juga
+   memakai .table-scroll tidak ikut berubah.
+   ===================================================================== */
+
+/* ----- Tabel dengan scroll & header sticky ----- */
+.waspas-page .table-scroll {
+    max-height: 420px;
+    overflow-y: auto;
+    overflow-x: auto;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+}
+.waspas-page .table-scroll .data-table {
+    margin: 0;
+}
+.waspas-page .table-scroll thead th {
+    position: sticky;
+    top: 0;
+    background: #fff;
+    z-index: 2;
+    box-shadow: 0 1px 0 #e5e5e5;
+}
+.waspas-page .table-scroll::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+.waspas-page .table-scroll::-webkit-scrollbar-thumb {
+    background: #b8c2d1;
+    border-radius: 6px;
+}
+.waspas-page .table-scroll::-webkit-scrollbar-thumb:hover {
+    background: #97a4b8;
+}
+.waspas-page .table-scroll::-webkit-scrollbar-track {
+    background: #f4f6f9;
+}
+.waspas-page .table-scroll.table-scroll-kecil { max-height: 260px; }
+.waspas-page .table-scroll.table-scroll-besar { max-height: 560px; }
+
+tr.baris-diterima td { background:#f3fbf6; }
+
+/* ----- Badge & penanda nilai seri ----- */
+.badge-seri {
+    display:inline-block; margin-left:6px; padding:2px 8px; border-radius:999px;
+    font-size:11px; font-weight:700; background:#fff4e0; color:#b45309; border:1px solid #fcd9a8;
+    white-space:nowrap;
+}
+.badge-seri.penuh { background:#fdecea; color:#b3261e; border-color:#f5c2c0; }
+.badge-seri.badge-seri-legend { margin:0; }
+.sub-seri { display:block; font-size:11px; color:#92400e; margin-top:3px; line-height:1.4; max-width:360px; }
+tr.baris-seri td:first-child { box-shadow:inset 3px 0 0 #f59e0b; }
+
+.seri-kelompok { border:1px solid #fcd9a8; background:#fffbeb; border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+.seri-kelompok.kuota { border-color:#f5c2c0; background:#fff5f5; }
+.seri-kelompok h5 { margin:0 0 6px; font-size:14px; }
+.seri-kelompok ul { margin:6px 0 0; padding-left:18px; font-size:13px; line-height:1.6; }
+.seri-kelompok .alasan { color:#78350f; font-size:12px; }
+
+/* ----- Panel peringatan seri ----- */
+.panel-seri.panel-seri-kuota { border-left:4px solid #b3261e; }
+.panel-seri.panel-seri-biasa { border-left:4px solid #f59e0b; }
+.seri-penjelasan { font-size:13px; color:#555; line-height:1.6; }
+.seri-catatan { font-size:12px; color:#b3261e; margin:8px 0 0; }
+
+/* ----- Tombol kecil di header panel hasil ----- */
+.btn-kecil {
+    padding: 7px 14px !important;
+    font-size: 13px !important;
+    white-space: nowrap;
+}
+.form-inline { margin: 0; }
+
+/* ----- Pengganti atribut style="" yang dulu ada di EJS ----- */
+.panel-tutorial { background:#f4f8ff; }
+.panel-detail { background:#fdf8f4; }
+.panel-header-klik { cursor:pointer; }
+.stat-icon.stat-icon-kecil { width:36px; height:36px; font-size:16px; }
+.tutorial-list { padding-left:20px; font-size:14px; color:#333; line-height:1.8; }
+.alert.alert-terkunci { background:#e2f8ea; color:#1e8449; }
+.alert.alert-terkunci-bawah { margin-top:15px; }
+.alert.alert-rapat { margin-bottom:15px; }
+.alert.alert-seri-kuota { margin-bottom:12px; }
+.aksi-header { display:flex; gap:10px; }
+.btn-primary.btn-nonaktif { opacity:0.5; cursor:not-allowed; }
+.link-bantu { margin-left:8px; font-size:12px; }
+.catatan-kecil { font-size:12px; color:#777; }
+.catatan-kecil.catatan-kecil-atas { margin-top:8px; }
+.info-kuota { font-size:13px; color:#666; margin-bottom:10px; }
+.th-tengah { vertical-align:middle; }
+
+/* =====================================================================
+   SUB-NAVIGASI TAHAPAN PERHITUNGAN WASPAS (Langkah 2)
+   ===================================================================== */
+.substep-nav {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 4px 2px 10px;
+    scroll-margin-top: 90px;
+    scrollbar-width: thin;
+}
+.substep-nav::-webkit-scrollbar { height: 6px; }
+.substep-nav::-webkit-scrollbar-thumb { background: #c9d3e3; border-radius: 6px; }
+
+.substep-item {
+    flex: 1 1 0;
+    min-width: 150px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fff;
+    border: 1.5px solid #e1e6ee;
+    border-radius: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+    transition: background .15s, border-color .15s, box-shadow .15s, transform .12s;
+}
+.substep-item:hover { border-color: #9db8ee; background: #f6f9ff; }
+.substep-item:active { transform: scale(.98); }
+.substep-item:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+.substep-num {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    background: #eef1f6;
+    color: #6b7685;
+    border: 2px solid #d7dde7;
+    transition: all .2s;
+}
+.substep-label { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.substep-label small { font-size: 11px; color: #8a94a3; }
+.substep-label strong { font-size: 13px; color: #44505f; }
+
+.substep-item.active {
+    background: #eaf1ff;
+    border-color: #2563eb;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, .15);
+}
+.substep-item.active .substep-num { background: #2563eb; color: #fff; border-color: #2563eb; }
+.substep-item.active .substep-label strong { color: #1d4ed8; }
+.substep-item.selesai .substep-num { background: #e2f8ea; color: #1e8449; border-color: #9bd8b3; }
+
+/* ----- Progress bar tipis di bawah tab ----- */
+.substep-progress {
+    height: 4px;
+    background: #e6eaf2;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 18px;
+}
+.substep-progress-bar {
+    height: 100%;
+    width: 20%;
+    background: #2563eb;
+    border-radius: 999px;
+    transition: width .3s ease;
+}
+
+/* ----- Isi tiap tahap ----- */
+.sub-pane { display: none; }
+.sub-pane.active { display: block; animation: stepFade .25s ease; }
+.sub-pane > h4 { margin: 0 0 6px; font-size: 15px; color: #0b2545; }
+.sub-pane > .catatan-kecil { margin-bottom: 10px; }
+
+/* ----- Tombol Sebelumnya / Berikutnya ----- */
+.substep-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #eee3d6;
+}
+.substep-footer .btn-secondary,
+.substep-footer .btn-primary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+.substep-footer .btn-secondary:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+.substep-info { font-size: 13px; color: #6b7685; font-weight: 600; text-align: center; }
+
+@media (max-width: 768px) {
+    .substep-item { min-width: 140px; }
+    .substep-footer { flex-wrap: wrap; }
+    .substep-info { order: -1; width: 100%; }
+    .substep-footer .btn-secondary,
+    .substep-footer .btn-primary { flex: 1 1 0; }
+}
+@media (max-width: 520px) {
+    .substep-item { min-width: 120px; padding: 8px 10px; gap: 8px; }
+    .substep-label small { display: none; }
+    .substep-label strong { font-size: 12px; }
+}

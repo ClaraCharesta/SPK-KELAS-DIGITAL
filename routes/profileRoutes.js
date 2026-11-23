@@ -10,5 +10,6 @@ router.get('/profile', profileController.index);
 router.post('/profile/update-nama', profileController.updateNama);
 router.post('/profile/update-password', profileController.updatePassword);
 router.post('/profile/update-foto', uploadFoto.single('foto'), profileController.updateFoto);
+router.post('/profile/hapus-foto', profileController.hapusFoto);
 
 module.exports = router;

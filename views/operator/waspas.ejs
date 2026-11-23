@@ -3,134 +3,6 @@
 <head>
     <title>Perhitungan WASPAS</title>
     <%- include('../partials/head') %>
-    <style>
-        .table-scroll {
-            max-height: 420px;
-            overflow-y: auto;
-            overflow-x: auto;
-            border: 1px solid #e5e5e5;
-            border-radius: 8px;
-        }
-        .table-scroll .data-table {
-            margin: 0;
-        }
-        .table-scroll thead th {
-            position: sticky;
-            top: 0;
-            background: #fff;
-            z-index: 2;
-            box-shadow: 0 1px 0 #e5e5e5;
-        }
-        .table-scroll::-webkit-scrollbar {
-            width: 10px;
-            height: 10px;
-        }
-        .table-scroll::-webkit-scrollbar-thumb {
-            background: #b8c2d1;
-            border-radius: 6px;
-        }
-        .table-scroll::-webkit-scrollbar-thumb:hover {
-            background: #97a4b8;
-        }
-        .table-scroll::-webkit-scrollbar-track {
-            background: #f4f6f9;
-        }
-        tr.baris-diterima td { background:#f3fbf6; }
-
-        .badge-seri {
-            display:inline-block; margin-left:6px; padding:2px 8px; border-radius:999px;
-            font-size:11px; font-weight:700; background:#fff4e0; color:#b45309; border:1px solid #fcd9a8;
-            white-space:nowrap;
-        }
-        .badge-seri.penuh { background:#fdecea; color:#b3261e; border-color:#f5c2c0; }
-        .sub-seri { display:block; font-size:11px; color:#92400e; margin-top:3px; line-height:1.4; max-width:360px; }
-        tr.baris-seri td:first-child { box-shadow:inset 3px 0 0 #f59e0b; }
-
-        .seri-kelompok { border:1px solid #fcd9a8; background:#fffbeb; border-radius:10px; padding:12px 14px; margin-bottom:10px; }
-        .seri-kelompok.kuota { border-color:#f5c2c0; background:#fff5f5; }
-        .seri-kelompok h5 { margin:0 0 6px; font-size:14px; }
-        .seri-kelompok ul { margin:6px 0 0; padding-left:18px; font-size:13px; line-height:1.6; }
-        .seri-kelompok .alasan { color:#78350f; font-size:12px; }
-
-        /* ===================== STEPPER STICKY (satu-satunya navigasi) ===================== */
-        .stepper {
-            position: sticky;
-            top: 0;
-            z-index: 20;
-            display: flex;
-            align-items: center;
-            background: #fff;
-            border: 1px solid #e5e5e5;
-            border-radius: 12px;
-            padding: 8px 12px;
-            margin-bottom: 18px;
-            box-shadow: 0 2px 10px rgba(15, 23, 42, .07);
-        }
-        .stepper-item {
-            display: flex; align-items: center; gap: 10px;
-            flex: 0 0 auto;
-            background: none; border: none; border-radius: 10px;
-            padding: 8px 14px; cursor: pointer;
-            font-family: inherit; text-align: left;
-            transition: background .15s;
-        }
-        .stepper-item:hover:not(:disabled) { background: #f1f5fd; }
-        .stepper-item.active { background: #eaf1ff; }
-        .stepper-item:disabled { cursor: not-allowed; opacity: .45; }
-        .stepper-item:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
-
-        .stepper-num {
-            width: 32px; height: 32px; border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 14px; font-weight: 700;
-            background: #eef1f6; color: #6b7685; border: 2px solid #d7dde7;
-            transition: all .2s;
-        }
-        .stepper-label { display: flex; flex-direction: column; line-height: 1.25; }
-        .stepper-label small { font-size: 11px; color: #8a94a3; }
-        .stepper-label strong { font-size: 13px; color: #44505f; }
-
-        .stepper-line {
-            flex: 1 1 auto; height: 3px; border-radius: 3px;
-            background: #e1e6ee; margin: 0 6px; min-width: 20px;
-            transition: background .25s;
-        }
-        .stepper-line.terisi { background: #2563eb; }
-
-        .stepper-item.active .stepper-num { background: #2563eb; color: #fff; border-color: #2563eb; }
-        .stepper-item.active .stepper-label strong { color: #1d4ed8; }
-        .stepper-item.selesai .stepper-num { background: #e2f8ea; color: #1e8449; border-color: #9bd8b3; }
-
-        .step-pane { display: none; }
-        .step-pane.active { display: block; animation: stepFade .25s ease; }
-        @keyframes stepFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-
-        .step-hint {
-            font-size: 13px; color: #6b7685; background: #f4f8ff; border: 1px dashed #bcd0f5;
-            border-radius: 8px; padding: 10px 14px; margin-bottom: 14px;
-        }
-
-        /* Tombol Finalisasi versi kecil di header panel hasil */
-        .btn-kecil {
-            padding: 7px 14px !important;
-            font-size: 13px !important;
-            white-space: nowrap;
-        }
-        .form-inline { margin: 0; }
-
-        @media (max-width: 820px) {
-            .stepper { padding: 6px; }
-            .stepper-item { padding: 6px 8px; gap: 6px; }
-            .stepper-label small { display: none; }
-            .stepper-label strong { font-size: 12px; }
-            .stepper-num { width: 28px; height: 28px; font-size: 13px; }
-            .stepper-line { margin: 0 2px; min-width: 8px; }
-        }
-        @media (max-width: 520px) {
-            .stepper-item.active .stepper-label { display: flex; }
-            .stepper-item:not(.active) .stepper-label { display: none; }
-        }
-    </style>
 </head>
 <body>
     <div class="app-layout">
@@ -138,17 +10,17 @@
         <div class="main-content">
             <%- include('../partials/topbar', { user: user, pageTitle: pageTitle }) %>
 
-            <div class="content-wrapper">
-                <div class="panel" style="background:#f4f8ff;">
-                    <div class="panel-header-row" style="cursor:pointer;" onclick="document.getElementById('tutorialWaspas').classList.toggle('show')">
+            <div class="content-wrapper waspas-page">
+                <div class="panel panel-tutorial">
+                    <div class="panel-header-row panel-header-klik" onclick="document.getElementById('tutorialWaspas').classList.toggle('show')">
                         <div class="panel-header">
-                            <div class="stat-icon icon-blue" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-question-circle-fill"></i></div>
+                            <div class="stat-icon stat-icon-kecil icon-blue"><i class="bi bi-question-circle-fill"></i></div>
                             <h3>Cara Menjalankan Perankingan</h3>
                         </div>
                         <i class="bi bi-chevron-down"></i>
                     </div>
                     <div id="tutorialWaspas" class="tutorial-content">
-                        <ol style="padding-left:20px; font-size:14px; color:#333; line-height:1.8;">
+                        <ol class="tutorial-list">
                             <li>Hanya siswa yang <strong>berminat</strong> (dikonfirmasi siswa atau operator) yang ikut perankingan.</li>
                             <li>Pastikan bobot kriteria sudah ada dan semua siswa yang berminat sudah punya nilai lengkap. Siswa yang belum merespons perlu diselesaikan dulu di menu Data Siswa.</li>
                             <li>Jumlah siswa berminat harus lebih banyak minimal 1 dari kuota.</li>
@@ -171,7 +43,7 @@
                     <div class="alert alert-danger"><i class="bi bi-exclamation-circle-fill"></i> <%= error %></div>
                 <% } %>
                 <% if (terkunci) { %>
-                    <div class="alert" style="background:#e2f8ea; color:#1e8449;">
+                    <div class="alert alert-terkunci">
                         <i class="bi bi-lock-fill"></i>
                         Hasil seleksi sudah difinalisasi. Data siswa, nilai, kriteria, bobot, dan hasil ranking terkunci.
                     </div>
@@ -271,16 +143,15 @@
                     <div class="panel">
                         <div class="panel-header-row">
                             <div class="panel-header">
-                                <div class="stat-icon icon-purple" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-graph-up-arrow"></i></div>
+                                <div class="stat-icon stat-icon-kecil icon-purple"><i class="bi bi-graph-up-arrow"></i></div>
                                 <h3>Status Kesiapan Perhitungan</h3>
                             </div>
                             <% if (!terkunci) { %>
-                            <div style="display:flex; gap:10px;">
+                            <div class="aksi-header">
                                 <form id="formHitung" class="form-inline" action="/operator/waspas/hitung" method="POST"
                                       <% if (pesanHitung) { %>onsubmit='return confirmDelete(this, <%- JSON.stringify(pesanHitung) %>);'<% } %>>
-                                    <button type="submit" class="btn-primary"
-                                            <%= tombolHitungNonaktif ? 'disabled' : '' %>
-                                            style="<%= tombolHitungNonaktif ? 'opacity:0.5;cursor:not-allowed;' : '' %>">
+                                    <button type="submit" class="btn-primary <%= tombolHitungNonaktif ? 'btn-nonaktif' : '' %>"
+                                            <%= tombolHitungNonaktif ? 'disabled' : '' %>>
                                         <i class="bi bi-calculator-fill"></i> Hitung Ranking WASPAS
                                     </button>
                                 </form>
@@ -289,13 +160,13 @@
                         </div>
 
                         <% if (kuotaBelumTerpenuhi) { %>
-                            <div class="alert" style="background:#fdecea; color:#b3261e; margin-bottom:15px;">
+                            <div class="alert alert-danger alert-rapat">
                                 <i class="bi bi-x-circle-fill"></i> Jumlah siswa berminat (<%= cekData.totalSiswa %>) belum cukup. Perhitungan baru bisa dijalankan jika jumlahnya lebih banyak minimal 1 dari kuota (kuota saat ini: <%= kuotaNum %>).
                             </div>
                         <% } %>
 
                         <% if (!cekData.bisaHitung) { %>
-                            <div class="alert" style="background:#fdecea; color:#b3261e; margin-bottom:15px;">
+                            <div class="alert alert-danger alert-rapat">
                                 <i class="bi bi-x-circle-fill"></i> Perhitungan belum bisa dijalankan. Lengkapi dulu yang masih kurang di bawah ini.
                             </div>
                         <% } %>
@@ -309,7 +180,7 @@
                                     <td>
                                         <span class="badge badge-<%= belumKonfirmasi === 0 ? 'diterima' : 'tidak_diterima' %>"><%= belumKonfirmasi %> siswa</span>
                                         <% if (belumKonfirmasi > 0) { %>
-                                            <a href="/operator/siswa" style="margin-left:8px; font-size:12px;">Lihat &amp; hubungi</a>
+                                            <a href="/operator/siswa" class="link-bantu">Lihat &amp; hubungi</a>
                                         <% } %>
                                     </td>
                                 </tr>
@@ -329,7 +200,7 @@
                                     <td>
                                         <span class="badge badge-<%= infoAkun.belumAktif === 0 ? 'diterima' : 'tidak_diterima' %>"><%= infoAkun.belumAktif %> siswa</span>
                                         <% if (infoAkun.belumAktif > 0) { %>
-                                            <a href="/operator/siswa?filter=belum_aktif" style="margin-left:8px; font-size:12px;">Lihat &amp; hubungi</a>
+                                            <a href="/operator/siswa?filter=belum_aktif" class="link-bantu">Lihat &amp; hubungi</a>
                                         <% } %>
                                     </td>
                                 </tr>
@@ -342,137 +213,191 @@
 
                 <!-- ============================================================ -->
                 <!-- LANGKAH 2: Detail Tahapan Perhitungan WASPAS                 -->
+                <!-- (dipecah jadi 5 tahap interaktif di halaman yang sama)       -->
                 <!-- ============================================================ -->
                 <div class="step-pane" data-step="2">
                     <% if (adaDetailWaspas) { %>
-                    <div class="panel" style="background:#fdf8f4;">
+                    <div class="panel panel-detail">
                         <div class="panel-header">
-                            <div class="stat-icon icon-orange" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-diagram-3-fill"></i></div>
+                            <div class="stat-icon stat-icon-kecil icon-orange"><i class="bi bi-diagram-3-fill"></i></div>
                             <h3>Detail Tahapan Perhitungan WASPAS</h3>
                         </div>
+
+                        <!-- Navigasi 5 tahap -->
+                        <div class="substep-nav" id="substepNav" role="tablist" aria-label="Tahapan perhitungan WASPAS">
+                            <button type="button" class="substep-item active" data-sub="1" role="tab" onclick="goSub(1)">
+                                <span class="substep-num">1</span>
+                                <span class="substep-label"><small>Tahap 1</small><strong>Bobot &amp; Jenis</strong></span>
+                            </button>
+                            <button type="button" class="substep-item" data-sub="2" role="tab" onclick="goSub(2)">
+                                <span class="substep-num">2</span>
+                                <span class="substep-label"><small>Tahap 2</small><strong>Matrix Keputusan</strong></span>
+                            </button>
+                            <button type="button" class="substep-item" data-sub="3" role="tab" onclick="goSub(3)">
+                                <span class="substep-num">3</span>
+                                <span class="substep-label"><small>Tahap 3</small><strong>Normalisasi</strong></span>
+                            </button>
+                            <button type="button" class="substep-item" data-sub="4" role="tab" onclick="goSub(4)">
+                                <span class="substep-num">4</span>
+                                <span class="substep-label"><small>Tahap 4</small><strong>Kontribusi WSM &amp; WPM</strong></span>
+                            </button>
+                            <button type="button" class="substep-item" data-sub="5" role="tab" onclick="goSub(5)">
+                                <span class="substep-num">5</span>
+                                <span class="substep-label"><small>Tahap 5</small><strong>Nilai Akhir Q</strong></span>
+                            </button>
+                        </div>
+
+                        <div class="substep-progress"><div class="substep-progress-bar" id="substepBar"></div></div>
+
                         <div id="detailWaspas">
 
-                            <h4 style="margin-top:0;">1. Bobot &amp; Jenis Kriteria</h4>
-                            <div class="table-scroll" style="max-height:260px;">
-                                <table class="data-table">
-                                    <thead><tr><th>Kriteria</th><th>Jenis</th><th>Bobot</th></tr></thead>
-                                    <tbody>
-                                        <% detailPerhitungan.kriteriaList.forEach(function(k) { %>
+                            <!-- TAHAP 1 -->
+                            <div class="sub-pane active" data-sub="1">
+                                <h4>1. Bobot &amp; Jenis Kriteria</h4>
+                                <div class="table-scroll table-scroll-kecil">
+                                    <table class="data-table">
+                                        <thead><tr><th>Kriteria</th><th>Jenis</th><th>Bobot</th></tr></thead>
+                                        <tbody>
+                                            <% detailPerhitungan.kriteriaList.forEach(function(k) { %>
+                                                <tr>
+                                                    <td><%= k.nama_kriteria || k.id_kriteria %></td>
+                                                    <td><span class="badge badge-<%= k.jenis === 'benefit' ? 'diterima' : 'belum_diproses' %>"><%= k.jenis === 'benefit' ? 'Benefit' : 'Cost' %></span></td>
+                                                    <td><%= (detailPerhitungan.bobotMap[k.id_kriteria] || 0).toFixed(4) %></td>
+                                                </tr>
+                                            <% }); %>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <% if (Array.isArray(detailPerhitungan.urutanKriteria) && !terkunci) { %>
+                                    <p class="catatan-kecil catatan-kecil-atas">
+                                        Urutan kriteria yang dipakai jika ada nilai sama (paling penting lebih dulu):
+                                        <strong>
+                                            <%= detailPerhitungan.urutanKriteria.map(function(k) { return k.nama_kriteria || k.id_kriteria; }).join(' > ') %>
+                                        </strong>
+                                    </p>
+                                <% } %>
+                            </div>
+
+                            <!-- TAHAP 2 -->
+                            <div class="sub-pane" data-sub="2">
+                                <h4>2. Matrix Keputusan (X) &mdash; Nilai Mentah</h4>
+                                <p class="catatan-kecil">Total baris: <strong><%= detailPerhitungan.matrixKeputusan.length %> siswa</strong> — geser ke bawah/samping untuk melihat semuanya.</p>
+                                <div class="table-scroll">
+                                    <table class="data-table">
+                                        <thead>
                                             <tr>
-                                                <td><%= k.nama_kriteria || k.id_kriteria %></td>
-                                                <td><span class="badge badge-<%= k.jenis === 'benefit' ? 'diterima' : 'belum_diproses' %>"><%= k.jenis === 'benefit' ? 'Benefit' : 'Cost' %></span></td>
-                                                <td><%= (detailPerhitungan.bobotMap[k.id_kriteria] || 0).toFixed(4) %></td>
+                                                <th>Siswa</th>
+                                                <% detailPerhitungan.kriteriaList.forEach(function(k) { %><th><%= k.nama_kriteria || k.id_kriteria %></th><% }); %>
                                             </tr>
-                                        <% }); %>
-                                    </tbody>
-                                </table>
+                                        </thead>
+                                        <tbody>
+                                            <% detailPerhitungan.matrixKeputusan.forEach(function(baris) { %>
+                                                <tr>
+                                                    <td><%= baris.nama %></td>
+                                                    <% detailPerhitungan.kriteriaList.forEach(function(k) { %>
+                                                        <td><%= parseFloat(baris.nilai[k.id_kriteria]).toFixed(4) %></td>
+                                                    <% }); %>
+                                                </tr>
+                                            <% }); %>
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
 
-                            <% if (Array.isArray(detailPerhitungan.urutanKriteria) && !terkunci) { %>
-                                <p style="font-size:12px;color:#777;margin-top:8px;">
-                                    Urutan kriteria yang dipakai jika ada nilai sama (paling penting lebih dulu):
-                                    <strong>
-                                        <%= detailPerhitungan.urutanKriteria.map(function(k) { return k.nama_kriteria || k.id_kriteria; }).join(' > ') %>
-                                    </strong>
-                                </p>
-                            <% } %>
-
-                            <h4>2. Matrix Keputusan (X) &mdash; Nilai Mentah</h4>
-                            <p style="font-size:12px;color:#777;">Total baris: <strong><%= detailPerhitungan.matrixKeputusan.length %> siswa</strong> — geser ke bawah/samping untuk melihat semuanya.</p>
-                            <div class="table-scroll">
-                                <table class="data-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Siswa</th>
-                                            <% detailPerhitungan.kriteriaList.forEach(function(k) { %><th><%= k.nama_kriteria || k.id_kriteria %></th><% }); %>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <% detailPerhitungan.matrixKeputusan.forEach(function(baris) { %>
+                            <!-- TAHAP 3 -->
+                            <div class="sub-pane" data-sub="3">
+                                <h4>3. Matrix Ternormalisasi (R)</h4>
+                                <p class="catatan-kecil">Benefit: nilai &divide; nilai maksimum kolom. Cost: nilai minimum kolom &divide; nilai.</p>
+                                <div class="table-scroll">
+                                    <table class="data-table">
+                                        <thead>
                                             <tr>
-                                                <td><%= baris.nama %></td>
-                                                <% detailPerhitungan.kriteriaList.forEach(function(k) { %>
-                                                    <td><%= parseFloat(baris.nilai[k.id_kriteria]).toFixed(4) %></td>
-                                                <% }); %>
+                                                <th>Siswa</th>
+                                                <% detailPerhitungan.kriteriaList.forEach(function(k) { %><th><%= k.nama_kriteria || k.id_kriteria %></th><% }); %>
                                             </tr>
-                                        <% }); %>
-                                    </tbody>
-                                </table>
+                                        </thead>
+                                        <tbody>
+                                            <% detailPerhitungan.matrixNormalisasi.forEach(function(baris) { %>
+                                                <tr>
+                                                    <td><%= baris.nama %></td>
+                                                    <% detailPerhitungan.kriteriaList.forEach(function(k) { %>
+                                                        <td><%= baris.normalisasi[k.id_kriteria].toFixed(4) %></td>
+                                                    <% }); %>
+                                                </tr>
+                                            <% }); %>
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
 
-                            <h4>3. Matrix Ternormalisasi (R)</h4>
-                            <p style="font-size:12px;color:#777;">Benefit: nilai &divide; nilai maksimum kolom. Cost: nilai minimum kolom &divide; nilai.</p>
-                            <div class="table-scroll">
-                                <table class="data-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Siswa</th>
-                                            <% detailPerhitungan.kriteriaList.forEach(function(k) { %><th><%= k.nama_kriteria || k.id_kriteria %></th><% }); %>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <% detailPerhitungan.matrixNormalisasi.forEach(function(baris) { %>
+                            <!-- TAHAP 4 -->
+                            <div class="sub-pane" data-sub="4">
+                                <h4>4. Kontribusi WSM (R &times; Bobot) &amp; WPM (R ^ Bobot) per Kriteria</h4>
+                                <div class="table-scroll">
+                                    <table class="data-table">
+                                        <thead>
                                             <tr>
-                                                <td><%= baris.nama %></td>
-                                                <% detailPerhitungan.kriteriaList.forEach(function(k) { %>
-                                                    <td><%= baris.normalisasi[k.id_kriteria].toFixed(4) %></td>
-                                                <% }); %>
+                                                <th rowspan="2" class="th-tengah">Siswa</th>
+                                                <% detailPerhitungan.kriteriaList.forEach(function(k) { %><th colspan="2"><%= k.nama_kriteria || k.id_kriteria %></th><% }); %>
                                             </tr>
-                                        <% }); %>
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <h4>4. Kontribusi WSM (R &times; Bobot) &amp; WPM (R ^ Bobot) per Kriteria</h4>
-                            <div class="table-scroll">
-                                <table class="data-table">
-                                    <thead>
-                                        <tr>
-                                            <th rowspan="2" style="vertical-align:middle;">Siswa</th>
-                                            <% detailPerhitungan.kriteriaList.forEach(function(k) { %><th colspan="2"><%= k.nama_kriteria || k.id_kriteria %></th><% }); %>
-                                        </tr>
-                                        <tr>
-                                            <% detailPerhitungan.kriteriaList.forEach(function() { %><th>WSM</th><th>WPM</th><% }); %>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <% detailPerhitungan.hasil.forEach(function(h) { %>
                                             <tr>
-                                                <td><%= h.nama %></td>
-                                                <% detailPerhitungan.kriteriaList.forEach(function(k) { const dk = h.detailKriteria[k.id_kriteria]; %>
-                                                    <td><%= dk.kontribusiWSM.toFixed(4) %></td>
-                                                    <td><%= dk.kontribusiWPM.toFixed(4) %></td>
-                                                <% }); %>
+                                                <% detailPerhitungan.kriteriaList.forEach(function() { %><th>WSM</th><th>WPM</th><% }); %>
                                             </tr>
-                                        <% }); %>
-                                    </tbody>
-                                </table>
+                                        </thead>
+                                        <tbody>
+                                            <% detailPerhitungan.hasil.forEach(function(h) { %>
+                                                <tr>
+                                                    <td><%= h.nama %></td>
+                                                    <% detailPerhitungan.kriteriaList.forEach(function(k) { const dk = h.detailKriteria[k.id_kriteria]; %>
+                                                        <td><%= dk.kontribusiWSM.toFixed(4) %></td>
+                                                        <td><%= dk.kontribusiWPM.toFixed(4) %></td>
+                                                    <% }); %>
+                                                </tr>
+                                            <% }); %>
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
 
-                            <h4>5. Rekap Total WSM, WPM, dan Nilai Akhir Q</h4>
-                            <p style="font-size:12px;color:#777;">Q = (&lambda; &times; Total WSM) + ((1 &minus; &lambda;) &times; Total WPM), dengan &lambda; = <%= detailPerhitungan.lambda %>. Total baris: <strong><%= detailPerhitungan.hasil.length %> siswa</strong>.</p>
-                            <div class="table-scroll">
-                                <table class="data-table">
-                                    <thead><tr><th>Rank</th><th>Siswa</th><th>Total WSM</th><th>Total WPM</th><th>Nilai Q</th></tr></thead>
-                                    <tbody>
-                                        <% detailPerhitungan.hasil.forEach(function(h) {
-                                            const rekapSeri = tampilSeri && !!h.seri;
-                                        %>
-                                            <tr class="<%= rekapSeri ? 'baris-seri' : '' %>">
-                                                <td>#<%= h.ranking %></td>
-                                                <td>
-                                                    <%= h.nama %>
-                                                    <% if (rekapSeri) { %><span class="badge-seri <%= h.seriPenuh ? 'penuh' : '' %>">Nilai sama</span><% } %>
-                                                </td>
-                                                <td><%= h.wsm.toFixed(4) %></td>
-                                                <td><%= h.wpm.toFixed(4) %></td>
-                                                <td><strong><%= h.q.toFixed(4) %></strong></td>
-                                            </tr>
-                                        <% }); %>
-                                    </tbody>
-                                </table>
+                            <!-- TAHAP 5 -->
+                            <div class="sub-pane" data-sub="5">
+                                <h4>5. Rekap Total WSM, WPM, dan Nilai Akhir Q</h4>
+                                <p class="catatan-kecil">Q = (&lambda; &times; Total WSM) + ((1 &minus; &lambda;) &times; Total WPM), dengan &lambda; = <%= detailPerhitungan.lambda %>. Total baris: <strong><%= detailPerhitungan.hasil.length %> siswa</strong>.</p>
+                                <div class="table-scroll">
+                                    <table class="data-table">
+                                        <thead><tr><th>Rank</th><th>Siswa</th><th>Total WSM</th><th>Total WPM</th><th>Nilai Q</th></tr></thead>
+                                        <tbody>
+                                            <% detailPerhitungan.hasil.forEach(function(h) {
+                                                const rekapSeri = tampilSeri && !!h.seri;
+                                            %>
+                                                <tr class="<%= rekapSeri ? 'baris-seri' : '' %>">
+                                                    <td>#<%= h.ranking %></td>
+                                                    <td>
+                                                        <%= h.nama %>
+                                                        <% if (rekapSeri) { %><span class="badge-seri <%= h.seriPenuh ? 'penuh' : '' %>">Nilai sama</span><% } %>
+                                                    </td>
+                                                    <td><%= h.wsm.toFixed(4) %></td>
+                                                    <td><%= h.wpm.toFixed(4) %></td>
+                                                    <td><strong><%= h.q.toFixed(4) %></strong></td>
+                                                </tr>
+                                            <% }); %>
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
 
+                        </div>
+
+                        <!-- Tombol navigasi antar tahap -->
+                        <div class="substep-footer">
+                            <button type="button" class="btn-secondary" id="subPrev" onclick="subPrev()">
+                                <i class="bi bi-arrow-left"></i> Sebelumnya
+                            </button>
+                            <span class="substep-info" id="substepInfo">Tahap 1 dari 5</span>
+                            <button type="button" class="btn-primary" id="subNext" onclick="subNext()">
+                                Berikutnya <i class="bi bi-arrow-right"></i>
+                            </button>
                         </div>
                     </div>
                     <% } else { %>
@@ -488,20 +413,20 @@
                 <div class="step-pane" data-step="3">
 
                     <% if (tampilSeri) { %>
-                    <div class="panel" style="border-left:4px solid <%= seriDiKuota ? '#b3261e' : '#f59e0b' %>;">
+                    <div class="panel panel-seri <%= seriDiKuota ? 'panel-seri-kuota' : 'panel-seri-biasa' %>">
                         <div class="panel-header">
-                            <div class="stat-icon icon-orange" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-exclamation-triangle-fill"></i></div>
+                            <div class="stat-icon stat-icon-kecil icon-orange"><i class="bi bi-exclamation-triangle-fill"></i></div>
                             <h3>Ada Siswa dengan Nilai Sama (<%= seriInfo.jumlahKelompok %> kelompok, <%= seriInfo.jumlahSiswa %> siswa)</h3>
                         </div>
 
-                        <p style="font-size:13px; color:#555; line-height:1.6;">
+                        <p class="seri-penjelasan">
                             Beberapa siswa mendapat nilai akhir yang sama persis. Agar urutannya tetap adil,
                             sistem melihat nilai mereka pada kriteria yang paling penting lebih dulu.
                             Kalau semua nilainya tetap sama, urutan mengikuti urutan data.
                         </p>
 
                         <% if (seriDiKuota) { %>
-                            <div class="alert" style="background:#fdecea; color:#b3261e; margin-bottom:12px;">
+                            <div class="alert alert-danger alert-seri-kuota">
                                 <i class="bi bi-x-circle-fill"></i>
                                 <strong>Nilai sama tepat di batas kuota (<%= kuotaNum %>).</strong>
                                 Sebagian siswa yang nilainya sama masuk kuota, sebagian lagi tidak. Mohon cek kelompok bertanda merah di bawah sebelum finalisasi.
@@ -528,7 +453,7 @@
                         <% }); %>
 
                         <% if (seriInfo.jumlahSeriPenuh > 0) { %>
-                            <p style="font-size:12px; color:#b3261e; margin:8px 0 0;">
+                            <p class="seri-catatan">
                                 <i class="bi bi-info-circle-fill"></i>
                                 &ldquo;Sama persis&rdquo; artinya semua nilai siswa tersebut identik, tidak ada perbedaan sama sekali.
                                 Urutannya mengikuti urutan data, jadi sebaiknya dipertimbangkan secara manual oleh operator.
@@ -540,7 +465,7 @@
                     <div class="panel">
                         <div class="panel-header-row">
                             <div class="panel-header">
-                                <div class="stat-icon icon-blue" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-trophy-fill"></i></div>
+                                <div class="stat-icon stat-icon-kecil icon-blue"><i class="bi bi-trophy-fill"></i></div>
                                 <h3>Hasil Perangkingan Siswa</h3>
                             </div>
                             <% if (tampilFinalisasi) { %>
@@ -562,16 +487,16 @@
                                 <span><span class="dot-legend badge-diterima"></span> Masuk Kelas Digital</span>
                                 <span><span class="dot-legend badge-tidak_diterima"></span> Tidak Masuk Kelas Digital</span>
                                 <% if (tampilSeri) { %>
-                                    <span><span class="badge-seri" style="margin:0;">Nilai sama</span> Nilainya sama dengan siswa lain (urutan sudah diatur otomatis)</span>
+                                    <span><span class="badge-seri badge-seri-legend">Nilai sama</span> Nilainya sama dengan siswa lain (urutan sudah diatur otomatis)</span>
                                 <% } %>
                             </div>
 
-                            <p style="font-size:13px; color:#666; margin-bottom:10px;">
+                            <p class="info-kuota">
                                 Masuk Kelas Digital: <strong><%= jumlahDiterima %> / <%= kuota %></strong> kuota
                                 <% if (!terkunci) { %> &middot; <em>hasil sementara, belum difinalisasi</em><% } %>
                             </p>
 
-                            <div class="table-scroll" style="max-height:560px;">
+                            <div class="table-scroll table-scroll-besar">
                                 <table class="data-table">
                                     <thead>
                                         <tr>
@@ -616,7 +541,7 @@
                             </div>
 
                             <% if (terkunci) { %>
-                                <div class="alert" style="background:#e2f8ea; color:#1e8449; margin-top:15px;">
+                                <div class="alert alert-terkunci alert-terkunci-bawah">
                                     <i class="bi bi-check-circle-fill"></i> Hasil sudah difinalisasi dan bersifat final.
                                 </div>
                             <% } %>
@@ -638,9 +563,13 @@
             });
         }
 
-        // ===================== STEPPER =====================
+        // ===================== STEPPER UTAMA (Langkah 1-3) =====================
         const ADA_HASIL = <%- adaHasil ? 'true' : 'false' %>;
+        const ADA_DETAIL = <%- adaDetailWaspas ? 'true' : 'false' %>;
         const STEP_KEY = 'waspasStep';
+        const SUB_KEY = 'waspasSubStep';
+        const SUB_TOTAL = 5;
+        let subSekarang = 1;
 
         function goStep(n, opsi) {
             n = Number(n) || 1;
@@ -674,14 +603,90 @@
             }
         }
 
-        // Setelah klik Hitung (dan tidak dibatalkan di konfirmasi), buka langkah 2 setelah reload.
+        // ===================== SUB-NAVIGASI LANGKAH 2 (Tahap 1-5) =====================
+        function goSub(n, opsi) {
+            if (!ADA_DETAIL) return;
+            n = Number(n) || 1;
+            if (n < 1) n = 1;
+            if (n > SUB_TOTAL) n = SUB_TOTAL;
+            subSekarang = n;
+
+            document.querySelectorAll('.sub-pane').forEach(function(p) {
+                p.classList.toggle('active', Number(p.dataset.sub) === n);
+            });
+
+            document.querySelectorAll('.substep-item').forEach(function(b) {
+                const s = Number(b.dataset.sub);
+                b.classList.toggle('active', s === n);
+                b.classList.toggle('selesai', s < n);
+                b.setAttribute('aria-selected', s === n ? 'true' : 'false');
+                const num = b.querySelector('.substep-num');
+                if (num) num.innerHTML = s < n ? '<i class="bi bi-check-lg"></i>' : String(s);
+            });
+
+            const bar = document.getElementById('substepBar');
+            if (bar) bar.style.width = ((n / SUB_TOTAL) * 100) + '%';
+
+            const info = document.getElementById('substepInfo');
+            if (info) info.textContent = 'Tahap ' + n + ' dari ' + SUB_TOTAL;
+
+            const prev = document.getElementById('subPrev');
+            if (prev) prev.disabled = (n === 1);
+
+            const next = document.getElementById('subNext');
+            if (next) {
+                next.innerHTML = (n === SUB_TOTAL)
+                    ? 'Lihat Hasil Perangkingan <i class="bi bi-trophy-fill"></i>'
+                    : 'Berikutnya <i class="bi bi-arrow-right"></i>';
+            }
+
+            // Tab aktif ikut tergeser ke area yang terlihat (berguna di layar kecil)
+            const aktif = document.querySelector('.substep-item.active');
+            const nav = document.getElementById('substepNav');
+            if (aktif && nav && aktif.scrollIntoView) {
+                aktif.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            }
+
+            try { sessionStorage.setItem(SUB_KEY, String(n)); } catch (e) {}
+
+            if (opsi && opsi.scroll && nav) {
+                nav.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function subNext() {
+            if (subSekarang >= SUB_TOTAL) {
+                goStep(3);
+                return;
+            }
+            goSub(subSekarang + 1, { scroll: true });
+        }
+
+        function subPrev() {
+            goSub(subSekarang - 1, { scroll: true });
+        }
+
+        // Navigasi keyboard: panah kiri/kanan pada tab tahap
+        (function() {
+            const nav = document.getElementById('substepNav');
+            if (!nav) return;
+            nav.addEventListener('keydown', function(e) {
+                if (e.key === 'ArrowRight') { e.preventDefault(); goSub(subSekarang + 1); }
+                if (e.key === 'ArrowLeft')  { e.preventDefault(); goSub(subSekarang - 1); }
+            });
+        })();
+
+        // Setelah klik Hitung (dan tidak dibatalkan di konfirmasi), buka langkah 2 tahap 1 setelah reload.
         // Setelah Finalisasi, tetap di langkah 3.
         (function() {
             const formHitung = document.getElementById('formHitung');
             if (formHitung) {
                 formHitung.addEventListener('submit', function(e) {
                     if (e.defaultPrevented) return;
-                    try { sessionStorage.setItem(STEP_KEY, '2'); } catch (err) {}
+                    try {
+                        sessionStorage.setItem(STEP_KEY, '2');
+                        sessionStorage.setItem(SUB_KEY, '1');
+                    } catch (err) {}
                 });
             }
             const formFinal = document.getElementById('formFinalisasi');
@@ -693,10 +698,13 @@
             }
         })();
 
-        // Pulihkan langkah terakhir saat halaman dimuat
+        // Pulihkan langkah & tahap terakhir saat halaman dimuat
         (function() {
             let awal = 1;
+            let awalSub = 1;
             try { awal = parseInt(sessionStorage.getItem(STEP_KEY), 10) || 1; } catch (e) {}
+            try { awalSub = parseInt(sessionStorage.getItem(SUB_KEY), 10) || 1; } catch (e) {}
+            goSub(awalSub);
             goStep(awal, { tanpaScroll: true });
         })();
     </script>
