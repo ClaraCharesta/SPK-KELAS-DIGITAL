@@ -413,52 +413,75 @@
                 <div class="step-pane" data-step="3">
 
                     <% if (tampilSeri) { %>
-                    <div class="panel panel-seri <%= seriDiKuota ? 'panel-seri-kuota' : 'panel-seri-biasa' %>">
-                        <div class="panel-header">
-                            <div class="stat-icon stat-icon-kecil icon-orange"><i class="bi bi-exclamation-triangle-fill"></i></div>
-                            <h3>Ada Siswa dengan Nilai Sama (<%= seriInfo.jumlahKelompok %> kelompok, <%= seriInfo.jumlahSiswa %> siswa)</h3>
+                    <!-- Panel nilai seri: RINGKAS (tertutup) secara default, klik header untuk buka -->
+                    <div class="panel panel-seri panel-seri-ringkas <%= seriDiKuota ? 'panel-seri-kuota' : 'panel-seri-biasa' %>" id="panelSeri">
+                        <div class="panel-header-row panel-header-klik seri-toggle" id="seriToggle"
+                             role="button" tabindex="0" aria-expanded="false" aria-controls="seriBody"
+                             onclick="toggleSeri()"
+                             onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleSeri(); }">
+                            <div class="panel-header">
+                                <div class="stat-icon stat-icon-kecil icon-orange"><i class="bi bi-exclamation-triangle-fill"></i></div>
+                                <h3>Ada Siswa dengan Nilai Sama (<%= seriInfo.jumlahKelompok %> kelompok, <%= seriInfo.jumlahSiswa %> siswa)</h3>
+                            </div>
+                            <span class="seri-toggle-aksi">
+                                <span id="seriToggleText">Lihat detail</span>
+                                <i class="bi bi-chevron-down" id="seriChevron"></i>
+                            </span>
                         </div>
 
-                        <p class="seri-penjelasan">
-                            Beberapa siswa mendapat nilai akhir yang sama persis. Agar urutannya tetap adil,
-                            sistem melihat nilai mereka pada kriteria yang paling penting lebih dulu.
-                            Kalau semua nilainya tetap sama, urutan mengikuti urutan data.
-                        </p>
-
+                        <!-- Ringkasan satu baris (selalu terlihat walau panel tertutup) -->
                         <% if (seriDiKuota) { %>
-                            <div class="alert alert-danger alert-seri-kuota">
+                            <div class="seri-ringkas seri-ringkas-kuota">
                                 <i class="bi bi-x-circle-fill"></i>
-                                <strong>Nilai sama tepat di batas kuota (<%= kuotaNum %>).</strong>
-                                Sebagian siswa yang nilainya sama masuk kuota, sebagian lagi tidak. Mohon cek kelompok bertanda merah di bawah sebelum finalisasi.
+                                <span>
+                                    <strong>Ada nilai sama tepat di batas kuota (<%= kuotaNum %>).</strong>
+                                    Buka detail dan cek kelompok bertanda merah sebelum finalisasi.
+                                </span>
                             </div>
-                        <% } %>
-
-                        <% seriInfo.kelompok.forEach(function(g) { %>
-                            <div class="seri-kelompok <%= g.diBatasKuota ? 'kuota' : '' %>">
-                                <h5>
-                                    Kelompok <%= g.nomor %> &mdash; Nilai = <%= Number(g.q).toFixed(4) %>
-                                    (peringkat #<%= g.rankMulai %><%= g.rankSelesai !== g.rankMulai ? ' sampai #' + g.rankSelesai : '' %>)
-                                    <% if (g.diBatasKuota) { %><span class="badge-seri penuh">Di batas kuota</span><% } %>
-                                    <% if (g.adaSeriPenuh) { %><span class="badge-seri penuh">Sama persis</span><% } %>
-                                </h5>
-                                <ul>
-                                    <% g.anggota.forEach(function(a) { %>
-                                        <li>
-                                            <strong>#<%= a.ranking %></strong> <%= a.nama %>
-                                            <% if (a.alasan) { %><div class="alasan"><%= a.alasan %></div><% } %>
-                                        </li>
-                                    <% }); %>
-                                </ul>
-                            </div>
-                        <% }); %>
-
-                        <% if (seriInfo.jumlahSeriPenuh > 0) { %>
-                            <p class="seri-catatan">
+                        <% } else { %>
+                            <div class="seri-ringkas">
                                 <i class="bi bi-info-circle-fill"></i>
-                                &ldquo;Sama persis&rdquo; artinya semua nilai siswa tersebut identik, tidak ada perbedaan sama sekali.
-                                Urutannya mengikuti urutan data, jadi sebaiknya dipertimbangkan secara manual oleh operator.
-                            </p>
+                                <span>Urutan sudah diatur otomatis. Tidak ada yang berada di batas kuota.</span>
+                            </div>
                         <% } %>
+
+                        <!-- Isi detail: tersembunyi sampai header diklik -->
+                        <div class="seri-body" id="seriBody">
+                            <p class="seri-penjelasan">
+                                Beberapa siswa mendapat nilai akhir yang sama persis. Agar urutannya tetap adil,
+                                sistem melihat nilai mereka pada kriteria yang paling penting lebih dulu.
+                                Kalau semua nilainya tetap sama, urutan mengikuti urutan data.
+                            </p>
+
+                            <div class="seri-daftar">
+                                <% seriInfo.kelompok.forEach(function(g) { %>
+                                    <div class="seri-kelompok <%= g.diBatasKuota ? 'kuota' : '' %>">
+                                        <h5>
+                                            Kelompok <%= g.nomor %> &mdash; Nilai = <%= Number(g.q).toFixed(4) %>
+                                            (peringkat #<%= g.rankMulai %><%= g.rankSelesai !== g.rankMulai ? ' sampai #' + g.rankSelesai : '' %>)
+                                            <% if (g.diBatasKuota) { %><span class="badge-seri penuh">Di batas kuota</span><% } %>
+                                            <% if (g.adaSeriPenuh) { %><span class="badge-seri penuh">Sama persis</span><% } %>
+                                        </h5>
+                                        <ul>
+                                            <% g.anggota.forEach(function(a) { %>
+                                                <li>
+                                                    <strong>#<%= a.ranking %></strong> <%= a.nama %>
+                                                    <% if (a.alasan) { %><div class="alasan"><%= a.alasan %></div><% } %>
+                                                </li>
+                                            <% }); %>
+                                        </ul>
+                                    </div>
+                                <% }); %>
+                            </div>
+
+                            <% if (seriInfo.jumlahSeriPenuh > 0) { %>
+                                <p class="seri-catatan">
+                                    <i class="bi bi-info-circle-fill"></i>
+                                    &ldquo;Sama persis&rdquo; artinya semua nilai siswa tersebut identik, tidak ada perbedaan sama sekali.
+                                    Urutannya mengikuti urutan data, jadi sebaiknya dipertimbangkan secara manual oleh operator.
+                                </p>
+                            <% } %>
+                        </div>
                     </div>
                     <% } %>
 
@@ -561,6 +584,21 @@
                 const cocok = row.dataset.nama.includes(keyword) || row.dataset.nisn.includes(keyword);
                 row.style.display = cocok ? '' : 'none';
             });
+        }
+
+        // ===================== PANEL NILAI SERI: buka / tutup =====================
+        function toggleSeri() {
+            const panel  = document.getElementById('panelSeri');
+            const body   = document.getElementById('seriBody');
+            const toggle = document.getElementById('seriToggle');
+            const teks   = document.getElementById('seriToggleText');
+            if (!panel || !body) return;
+
+            const buka = !body.classList.contains('show');
+            body.classList.toggle('show', buka);
+            panel.classList.toggle('terbuka', buka);
+            if (toggle) toggle.setAttribute('aria-expanded', buka ? 'true' : 'false');
+            if (teks) teks.textContent = buka ? 'Sembunyikan' : 'Lihat detail';
         }
 
         // ===================== STEPPER UTAMA (Langkah 1-3) =====================

@@ -14,17 +14,34 @@ const REGEX_ANGKA_SAJA = /^[0-9]+$/;
 const REGEX_HURUF_SAJA = /^[A-Za-zÀ-ÖØ-öø-ÿ]+( [A-Za-zÀ-ÖØ-öø-ÿ]+)*$/;
 const REGEX_SEKOLAH = /^[A-Za-zÀ-ÖØ-öø-ÿ0-9]+( [A-Za-zÀ-ÖØ-öø-ÿ0-9]+)*$/;
 
+// NAMA (DAFTAR PUTIH): hanya huruf, spasi, apostrof ('), titik (.), dan strip (-).
+// Harus diawali huruf. Angka dan simbol lain (? : | { } + _ ~ ! @ # dst.) otomatis ditolak.
+const REGEX_NAMA_VALID = /^\p{L}[\p{L}\p{M}'’.\- ]*$/u;
+// Tanda baca yang sama tidak boleh berulang (.., --, '').
+const REGEX_NAMA_TANDA_BERULANG = /([.'’\-])\1/;
+
+function namaValid(teks) {
+    const t = String(teks || '').replace(/\s+/g, ' ').trim();
+    return REGEX_NAMA_VALID.test(t) && !REGEX_NAMA_TANDA_BERULANG.test(t);
+}
+
+const PESAN_NAMA_TIDAK_VALID =
+    'Nama hanya boleh berisi huruf, spasi, apostrof (\'), titik (.), dan strip (-). Angka dan simbol lain tidak diperbolehkan (contoh: Muti\'ah).';
+
 const PANJANG_NISN = 10;
 
 const PEKERJAAN_DEFAULT = 'Tidak bekerja';
 
 const PESAN_SEKOLAH_TIDAK_VALID =
-    'Sekolah asal hanya boleh SMP / MTs / SMPLB / Paket B (contoh: SMPN 1 Padang). Data SMA/SMK/MA tidak diterima.';
+    'Sekolah asal hanya boleh SMP / MTs / SMPLB / Paket B / SKB SPNF (contoh: SMPN 1 Padang). Data SMA/SMK/MA tidak diterima.';
 
+// SKB / SPNF / PKBM (pendidikan nonformal setara SMP) ikut diizinkan,
+// contoh: "SKB SPNF WILAYAH 1 KOTA PADANG".
 const JENJANG_DIIZINKAN = new Set([
     'SMP', 'SMPN', 'SMPS', 'SMPIT', 'SMPLB',
     'MTS', 'MTSN', 'MTSS',
-    'PAKETB'
+    'PAKETB',
+    'SKB', 'SPNF', 'PKBM'
 ]);
 
 const JENJANG_DITOLAK = new Set([
@@ -111,7 +128,8 @@ function validasiDataSiswa(data) {
 
     if (!nisnBersih || !REGEX_ANGKA_SAJA.test(nisnBersih)) return 'NISN wajib diisi dan hanya boleh berisi angka.';
     if (PANJANG_NISN && nisnBersih.length !== PANJANG_NISN) return `NISN harus tepat ${PANJANG_NISN} digit angka.`;
-    if (!namaBersih || !REGEX_HURUF_SAJA.test(namaBersih)) return 'Nama wajib diisi dan hanya boleh berisi huruf.';
+    if (!namaBersih) return 'Nama wajib diisi.';
+    if (!namaValid(namaBersih)) return PESAN_NAMA_TIDAK_VALID;
     if (!sekolahBersih || !REGEX_SEKOLAH.test(sekolahBersih)) return 'Sekolah asal wajib diisi (huruf dan angka diperbolehkan, contoh: SMPN 1 Padang).';
     if (!sekolahAsalValid(sekolahBersih)) return PESAN_SEKOLAH_TIDAK_VALID;
 
@@ -134,8 +152,8 @@ function getAlasanGagalBarisSiswa(row) {
 
     if (!row.nama) {
         alasan.push('kolom NAMA SISWA kosong');
-    } else if (!REGEX_HURUF_SAJA.test(row.nama)) {
-        alasan.push(`kolom NAMA SISWA "${row.nama}" harus berupa huruf`);
+    } else if (!namaValid(row.nama)) {
+        alasan.push(`kolom NAMA SISWA "${row.nama}" hanya boleh berisi huruf, spasi, apostrof, titik, dan strip`);
     }
 
     if (!row.sekolah_asal) {
@@ -143,7 +161,7 @@ function getAlasanGagalBarisSiswa(row) {
     } else if (!REGEX_SEKOLAH.test(row.sekolah_asal)) {
         alasan.push(`kolom ASAL SEKOLAH "${row.sekolah_asal}" formatnya tidak valid`);
     } else if (!sekolahAsalValid(row.sekolah_asal)) {
-        alasan.push(`kolom ASAL SEKOLAH "${row.sekolah_asal}" bukan SMP / MTs / SMPLB / Paket B`);
+        alasan.push(`kolom ASAL SEKOLAH "${row.sekolah_asal}" bukan SMP / MTs / SMPLB / Paket B / SKB SPNF`);
     }
 
     if (row.pekerjaan_ayah && !REGEX_HURUF_SAJA.test(row.pekerjaan_ayah)) {
@@ -169,7 +187,13 @@ const PESAN_UBAH_MINAT = {
 const PESAN_HAPUS_MASSAL = {
     PERIODE_FINAL: 'Hasil seleksi sudah difinalisasi. Data siswa tidak dapat dihapus.',
     SISWA_TIDAK_DITEMUKAN: 'Siswa yang dipilih tidak ditemukan pada periode aktif.',
+    SUDAH_MERESPONS: 'Tidak ada siswa yang dihapus. Siswa yang status minatnya sudah terisi (Berminat / Tidak berminat) tidak dapat dihapus.',
     TIDAK_ADA_PILIHAN: 'Pilih minimal satu siswa yang ingin dihapus.'
+};
+
+const PESAN_HAPUS_SATU = {
+    SISWA_TIDAK_DITEMUKAN: 'Siswa tidak ditemukan pada periode aktif.',
+    SUDAH_MERESPONS: 'Siswa ini tidak dapat dihapus karena status minatnya sudah terisi (Berminat / Tidak berminat).'
 };
 
 const siswaController = {
@@ -553,6 +577,10 @@ const siswaController = {
 
             let pesan = `${hasil.dihapus} siswa berhasil dihapus beserta akun dan nilainya.`;
 
+            if (hasil.dilewatiMinat > 0) {
+                pesan += ` ${hasil.dilewatiMinat} siswa tidak dihapus karena status minatnya sudah terisi (Berminat / Tidak berminat).`;
+            }
+
             if (hasil.dilewati > 0) {
                 pesan += ` ${hasil.dilewati} siswa dilewati karena tidak ditemukan pada periode aktif.`;
             }
@@ -588,7 +616,11 @@ const siswaController = {
                 return redirectError(res, 'Siswa tidak ditemukan pada periode aktif.');
             }
 
-            await siswaModel.deleteSiswa(id_siswa);
+            const hasil = await siswaModel.deleteSiswa(id_siswa);
+
+            if (hasil && hasil.ok === false) {
+                return redirectError(res, PESAN_HAPUS_SATU[hasil.alasan] || 'Data siswa gagal dihapus.');
+            }
 
             await userModel.logActivity(req.session.user.id_user, `Admin menghapus data siswa: ${siswa.nama}`);
             await waspasModel.invalidateHasilJikaAda(periode.id_periode);

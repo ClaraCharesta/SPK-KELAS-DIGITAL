@@ -1730,3 +1730,107 @@ tr.baris-seri td:first-child { box-shadow:inset 3px 0 0 #f59e0b; }
     .substep-label small { display: none; }
     .substep-label strong { font-size: 12px; }
 }
+
+/* =====================================================================
+   PANEL NILAI SERI RINGKAS (bisa dibuka / ditutup) - Langkah 3
+   ===================================================================== */
+.panel-seri-ringkas {
+    padding-top: 16px;
+    padding-bottom: 16px;
+}
+
+/* Header yang bisa diklik */
+.panel-seri-ringkas .seri-toggle {
+    margin-bottom: 0;
+    cursor: pointer;
+    border-radius: 10px;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.panel-seri-ringkas .seri-toggle:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 4px;
+}
+.panel-seri-ringkas .seri-toggle .panel-header h3 {
+    font-size: 15px;
+}
+
+/* Teks + panah di kanan header */
+.seri-toggle-aksi {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1d5fd6;
+    white-space: nowrap;
+}
+.seri-toggle:hover .seri-toggle-aksi {
+    text-decoration: underline;
+}
+.seri-toggle-aksi i {
+    transition: transform .2s ease;
+}
+.panel-seri-ringkas.terbuka .seri-toggle-aksi i {
+    transform: rotate(180deg);
+}
+
+/* Ringkasan satu baris (selalu tampil) */
+.seri-ringkas {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    background: #fff7e3;
+    color: #8a4b00;
+}
+.seri-ringkas i {
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+.seri-ringkas.seri-ringkas-kuota {
+    background: #fdecea;
+    color: #b3261e;
+}
+
+/* Isi detail: tersembunyi dulu */
+.seri-body {
+    display: none;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed #f0d9b0;
+}
+.seri-body.show {
+    display: block;
+    animation: stepFade .25s ease;
+}
+
+/* Daftar kelompok dibatasi tingginya supaya tidak panjang ke bawah */
+.seri-daftar {
+    max-height: 320px;
+    overflow-y: auto;
+    padding-right: 4px;
+    margin-top: 10px;
+}
+.seri-daftar::-webkit-scrollbar { width: 8px; }
+.seri-daftar::-webkit-scrollbar-thumb { background: #d9c7a3; border-radius: 6px; }
+.seri-daftar::-webkit-scrollbar-track { background: #fbf6ea; border-radius: 6px; }
+
+@media (max-width: 768px) {
+    /* header-row jadi kolom di HP, rapikan supaya tombol buka/tutup tetap di kanan */
+    .panel-seri-ringkas .seri-toggle {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .seri-toggle-aksi {
+        font-size: 12px;
+    }
+    .seri-daftar {
+        max-height: 260px;
+    }
+}

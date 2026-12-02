@@ -678,6 +678,14 @@ const nilaiController = {
     // Nilai isian siswa (minat, perangkat, ekonomi, komputer) yang sudah terisi
     // TIDAK bisa diubah lewat import. Jika masih kosong, operator boleh mengisi.
     // =========================================================
+    // =========================================================
+    // POST /operator/nilai/import
+    // Syarat: sudah ada data siswa + tidak ada siswa "Belum merespons".
+    // Siswa tidak berminat dilewati.
+    // Nilai isian siswa (minat, perangkat, ekonomi, komputer) yang sudah terisi
+    // TIDAK bisa diubah lewat import. Jika masih kosong, operator boleh mengisi.
+    // Setiap baris/sel yang tidak tersimpan SELALU dilaporkan di rincian.
+    // =========================================================
     async importNilai(req, res) {
         const kembaliError = (pesan) =>
             res.redirect('/operator/nilai?error=' + encodeURIComponent(pesan));
@@ -772,11 +780,16 @@ const nilaiController = {
             }
 
             const dataToSave = [];
+            const indeksDataToSave = new Map();   // "id_siswa:id_kriteria" -> posisi di dataToSave
+            const barisPertamaPerNisn = new Map(); // nisn -> nomor baris pertama kemunculan
             const nisnKosong = [];
             const nisnTidakDitemukan = [];
             const nilaiTidakValid = [];
             const siswaDilewati = [];
             const nilaiDikunci = [];
+            const nisnGanda = [];
+            const selKosong = [];
+            let jumlahSamaDenganTersimpan = 0;
 
             for (let idx = 0; idx < jsonData.length; idx++) {
                 const row = jsonData[idx];
@@ -820,22 +833,40 @@ const nilaiController = {
                     continue;
                 }
 
+                // NISN yang sama muncul lebih dari satu kali di file: dulu diam-diam saling menimpa.
+                if (barisPertamaPerNisn.has(nisn)) {
+                    nisnGanda.push(
+                        `Baris ${baris} (NISN ${nisn}): NISN ini sudah muncul di baris ${barisPertamaPerNisn.get(nisn)}. Kolom yang terisi di kedua baris memakai nilai dari baris ${baris}`
+                    );
+                } else {
+                    barisPertamaPerNisn.set(nisn, baris);
+                }
+
                 // Nilai yang sudah tersimpan untuk siswa ini (dipakai untuk mengunci isian siswa).
                 const nilaiLama = await ambilNilaiLamaSiswa(siswa.id_siswa);
+                const kosongDiBaris = [];
 
                 for (const kr of kolomKriteria) {
                     const rawVal = row[kr.kolom];
+                    const lama = nilaiLama.get(Number(kr.id));
 
-                    if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') continue;
+                    // Sel kosong (termasuk yang isinya hanya spasi / spasi tak terlihat).
+                    // Dilewati, tapi dicatat jika di database juga belum ada nilainya.
+                    if (rawVal === undefined || rawVal === null || bersihkanTeksNilai(rawVal) === '') {
+                        if (!adaNilai(lama)) kosongDiBaris.push(kr.nama);
+                        continue;
+                    }
 
                     const skala = skalaKriteria(kr.nama);
                     const hasil = parseNilai(rawVal, skala);
 
                     // Isian siswa yang sudah terisi: TIDAK boleh diubah operator.
-                    const lama = nilaiLama.get(Number(kr.id));
                     if (isKriteriaIsianSiswa(kr.nama) && adaNilai(lama)) {
-                        // Nilai di file sama dengan yang tersimpan: abaikan tanpa pesan.
-                        if (hasil.ok && nilaiSama(lama, hasil.nilai)) continue;
+                        // Nilai di file sama dengan yang tersimpan: tidak perlu disimpan ulang.
+                        if (hasil.ok && nilaiSama(lama, hasil.nilai)) {
+                            jumlahSamaDenganTersimpan++;
+                            continue;
+                        }
 
                         nilaiDikunci.push(
                             `Baris ${baris} (NISN ${nisn}), kolom "${kr.nama}": nilai ini sudah diisi siswa (${tampilNilaiPesan(lama)}) dan tidak bisa diubah operator (nilai di file: "${String(rawVal).trim()}")`
@@ -844,19 +875,34 @@ const nilaiController = {
                     }
 
                     if (!hasil.ok) {
-                        if (hasil.kosong) continue;
                         nilaiTidakValid.push(
                             `Baris ${baris} (NISN ${nisn}), kolom "${kr.nama}": ${hasil.alasan} (nilai diinput: "${String(rawVal).trim()}")`
                         );
                         continue;
                     }
 
-                    dataToSave.push({
+                    const item = {
                         id_siswa: siswa.id_siswa,
                         nisn,
                         id_kriteria: kr.id,
                         nilai_mentah: hasil.nilai
-                    });
+                    };
+                    const kunci = `${siswa.id_siswa}:${kr.id}`;
+
+                    if (indeksDataToSave.has(kunci)) {
+                        dataToSave[indeksDataToSave.get(kunci)] = item;
+                    } else {
+                        indeksDataToSave.set(kunci, dataToSave.length);
+                        dataToSave.push(item);
+                    }
+                }
+
+                if (kosongDiBaris.length > 0) {
+                    selKosong.push(
+                        kosongDiBaris.length === kolomKriteria.length
+                            ? `Baris ${baris} (NISN ${nisn}): semua kolom nilai kosong, tidak ada yang disimpan`
+                            : `Baris ${baris} (NISN ${nisn}): kolom ${kosongDiBaris.map(n => `"${n}"`).join(', ')} kosong, tidak disimpan`
+                    );
                 }
             }
 
@@ -865,6 +911,8 @@ const nilaiController = {
                 { judul: 'Baris tanpa NISN', items: nisnKosong },
                 { judul: 'NISN tidak ditemukan', items: nisnTidakDitemukan },
                 { judul: 'Siswa dilewati', items: siswaDilewati },
+                { judul: 'NISN ganda di file', items: nisnGanda },
+                { judul: 'Sel nilai kosong (tidak disimpan)', items: selKosong },
                 { judul: 'Nilai isian siswa terkunci (tidak diubah)', items: nilaiDikunci },
                 { judul: 'Nilai tidak valid', items: nilaiTidakValid }
             ];
@@ -874,13 +922,15 @@ const nilaiController = {
             if (nisnKosong.length) ringkasMasalah.push(`${nisnKosong.length} baris tanpa NISN`);
             if (nisnTidakDitemukan.length) ringkasMasalah.push(`${nisnTidakDitemukan.length} NISN tidak ditemukan`);
             if (siswaDilewati.length) ringkasMasalah.push(`${siswaDilewati.length} siswa dilewati`);
+            if (nisnGanda.length) ringkasMasalah.push(`${nisnGanda.length} baris dengan NISN ganda`);
+            if (selKosong.length) ringkasMasalah.push(`${selKosong.length} baris dengan kolom nilai kosong`);
             if (nilaiDikunci.length) ringkasMasalah.push(`${nilaiDikunci.length} nilai isian siswa terkunci dan tidak diubah`);
             if (nilaiTidakValid.length) ringkasMasalah.push(`${nilaiTidakValid.length} nilai tidak valid`);
 
             if (dataToSave.length === 0) {
                 const ringkasan = ringkasMasalah.length > 0
-                    ? `Tidak ada nilai yang bisa disimpan. Penyebab: ${ringkasMasalah.join(', ')}. Klik "Lihat rincian" untuk melihat baris dan kolom yang bermasalah.`
-                    : 'Tidak ada nilai baru yang perlu disimpan. Semua sel nilai di file masih kosong atau sama dengan nilai yang sudah tersimpan.';
+                    ? `Tidak ada nilai yang bisa disimpan dari ${jsonData.length} baris di file. Penyebab: ${ringkasMasalah.join(', ')}. Klik "Lihat rincian" untuk melihat baris dan kolom yang bermasalah.`
+                    : 'Tidak ada nilai baru yang perlu disimpan. Semua nilai di file sama dengan nilai yang sudah tersimpan.';
 
                 return simpanFlashDanRedirect(req, res, 'error', ringkasan, kelompok);
             }
@@ -901,7 +951,11 @@ const nilaiController = {
 
             await waspasModel.invalidateHasilJikaAda(periode.id_periode);
 
-            let ringkasan = `Import nilai selesai: ${hasilSimpan.berhasil} nilai dari ${jumlahSiswaTersimpan} siswa berhasil disimpan.`;
+            let ringkasan = `Import nilai selesai: ${hasilSimpan.berhasil} nilai dari ${jumlahSiswaTersimpan} siswa berhasil disimpan (file berisi ${jsonData.length} baris).`;
+
+            if (jumlahSamaDenganTersimpan > 0) {
+                ringkasan += ` ${jumlahSamaDenganTersimpan} nilai isian siswa tidak disimpan ulang karena sama dengan yang sudah tersimpan.`;
+            }
 
             if (ringkasMasalah.length > 0) {
                 ringkasan += ` Namun ada yang tidak bisa diproses: ${ringkasMasalah.join(', ')}. Klik "Lihat rincian" untuk melihat penyebabnya.`;

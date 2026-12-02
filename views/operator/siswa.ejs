@@ -24,7 +24,7 @@
         .rincian-pesan li { margin-bottom: 4px; word-break: break-word; }
 
         /* Tutorial makin panjang: beri ruang agar tidak terpotong. */
-        #tutorialSiswa.show { max-height: 1500px; }
+        #tutorialSiswa.show { max-height: 1600px; }
 
         /* Tombol hapus massal (header) */
         .btn-hapus-massal {
@@ -51,6 +51,13 @@
             border: 1px solid #b3261e;
         }
         .btn-massal-hapus:hover { background: #8f1d17; }
+
+        /* Ikon gembok pengganti checkbox untuk siswa yang status minatnya sudah terisi */
+        .cek-terkunci {
+            color: #9ca3af;
+            font-size: 14px;
+            cursor: not-allowed;
+        }
 
         /* ===== Bar pemberitahuan di bagian bawah layar (footer) ===== */
         .notif-footer {
@@ -132,9 +139,20 @@
         ? 'Nonaktif: belum ada data siswa'
         : 'Nonaktif: masih ada siswa yang belum merespons';
 
-    // Checkbox muncul untuk SEMUA siswa jika data belum final dan bobot FUCOM sudah final.
-    // Dipakai untuk hapus massal dan (khusus yang memenuhi syarat) konfirmasi minat massal.
-    const bisaCentang = !sudahTerkunci && !blokirSiswa && daftarSiswa.length > 0;
+    // Status minat efektif sebuah siswa. Siswa tanpa akun otomatis "belum_respon".
+    function minatEfektif(x) {
+        return Boolean(x.punya_akun) ? (x.status_minat || 'belum_respon') : 'belum_respon';
+    }
+
+    // Siswa hanya boleh DICENTANG / DIHAPUS jika status minatnya masih "belum_respon".
+    // Begitu status minat terisi (berminat / tidak_berminat), checklist dan hapus nonaktif.
+    function bisaDihapusSiswa(x) {
+        return minatEfektif(x) === 'belum_respon';
+    }
+
+    // Checkbox muncul hanya jika data belum final, bobot FUCOM sudah final,
+    // dan ada minimal satu siswa yang masih boleh dihapus (status minat belum terisi).
+    const bisaCentang = !sudahTerkunci && !blokirSiswa && daftarSiswa.some(bisaDihapusSiswa);
 
     // Ada minimal satu siswa yang bisa diubah status minatnya (punya akun + belum merespons)?
     // Tombol Konfirmasi Berminat/Tidak Berminat hanya ditampilkan jika ada.
@@ -212,7 +230,9 @@
                         <li>Unduh template, isi data siswa, lalu <strong>Import Excel</strong> atau gunakan <strong>Tambah Siswa</strong>.</li>
                         <li>
                             Aturan data: <strong>NISN</strong> harus 10 digit angka dan tidak boleh sama dengan siswa lain.
-                            <strong>Sekolah asal</strong> hanya boleh SMP, MTs, SMPLB, atau Paket B (data SMA/SMK/MA ditolak).
+                            <strong>Nama</strong> hanya boleh berisi <strong>huruf, spasi, apostrof ('), titik (.), dan strip (-)</strong>
+                            (contoh: Muti'ah). Angka dan simbol lain tidak diperbolehkan.
+                            <strong>Sekolah asal</strong> hanya boleh SMP, MTs, SMPLB, Paket B, atau SKB/SPNF (data SMA/SMK/MA ditolak).
                             <strong>Pekerjaan ayah/ibu</strong> boleh dikosongkan, otomatis tersimpan sebagai "Tidak bekerja".
                         </li>
                         <li>Klik <strong>Buat Akun Siswa</strong> satu kali, akun dibuat untuk semua siswa yang belum punya akun.</li>
@@ -235,6 +255,8 @@
                             (atau centang kotak di header tabel untuk memilih semua yang tampil), lalu klik <strong>Hapus Terpilih</strong>.
                             Akan muncul konfirmasi. Penghapusan bersifat <strong>permanen</strong> (data siswa, akun, dan nilainya ikut terhapus)
                             dan <strong>tidak bisa dilakukan lagi setelah hasil difinalisasi</strong>.
+                            Siswa yang status minatnya <strong>sudah terisi</strong> (Berminat atau Tidak berminat)
+                            <strong>tidak bisa dicentang dan tidak bisa dihapus</strong>; hanya siswa yang masih "Belum merespons" yang bisa dihapus.
                         </li>
                         <li>
                             Pengisian nilai oleh operator (Input/Edit Nilai dan Import Nilai) <strong>tidak berkaitan dengan FUCOM</strong>.
@@ -388,6 +410,11 @@
                                     <button type="button" class="btn-hapus-massal" disabled title="Nonaktif: belum ada data siswa">
                                         <i class="bi bi-trash-fill"></i> Hapus Terpilih
                                     </button>
+                                <% } else if (!bisaCentang) { %>
+                                    <button type="button" class="btn-hapus-massal" disabled
+                                            title="Nonaktif: semua siswa sudah punya status minat sehingga tidak dapat dihapus">
+                                        <i class="bi bi-trash-fill"></i> Hapus Terpilih
+                                    </button>
                                 <% } else { %>
                                     <button type="button" class="btn-hapus-massal" onclick="hapusTerpilih()"
                                             title="Hapus siswa yang dicentang di tabel">
@@ -497,7 +524,7 @@
                             <tr>
                                 <th class="col-cek">
                                     <% if (bisaCentang) { %>
-                                        <input type="checkbox" id="cekSemua" title="Pilih semua siswa yang tampil" aria-label="Pilih semua">
+                                        <input type="checkbox" id="cekSemua" title="Pilih semua siswa yang tampil (yang status minatnya belum terisi)" aria-label="Pilih semua">
                                     <% } %>
                                 </th>
                                 <th>No</th>
@@ -523,13 +550,29 @@
                             <% daftarSiswa.forEach(function(s, index) {
                                 const punyaAkun = Boolean(s.punya_akun);
                                 const st = !punyaAkun ? 'tanpa_akun' : (s.status_akun || 'aktif');
-                                const minat = punyaAkun ? (s.status_minat || 'belum_respon') : 'belum_respon';
+                                const minat = minatEfektif(s);
 
                                 const labelAkun = { tanpa_akun: 'Belum Ada Akun', aktif: 'Aktif', nonaktif: 'Nonaktif' }[st] || 'Tidak Dikenal';
                                 const labelMinat = { berminat: 'Berminat', belum_respon: 'Belum merespons', tidak_berminat: 'Tidak berminat' }[minat] || 'Belum merespons';
                                 const kelasMinat = { berminat: 'berminat', belum_respon: 'belum_aktif', tidak_berminat: 'tidak_berminat' }[minat] || 'tanpa_akun';
                                 const bisaNilai = minat !== 'tidak_berminat';
                                 const bisaUbahMinat = punyaAkun && minat === 'belum_respon' && !sudahTerkunci;
+
+                                // Hanya boleh dicentang / dihapus jika status minat belum terisi.
+                                const bolehHapus = bisaDihapusSiswa(s);
+                                const alasanTidakBolehHapus = 'Tidak dapat dihapus: status minat sudah terisi (' + labelMinat + ')';
+
+                                // Data untuk modal edit: hanya field yang dibutuhkan (HTML lebih ringan, halaman tidak berat).
+                                const dataEdit = encodeURIComponent(JSON.stringify({
+                                    id_siswa: s.id_siswa,
+                                    nisn: s.nisn,
+                                    nama: s.nama,
+                                    jenis_kelamin: s.jenis_kelamin,
+                                    sekolah_asal: s.sekolah_asal,
+                                    pekerjaan_ayah: s.pekerjaan_ayah,
+                                    pekerjaan_ibu: s.pekerjaan_ibu,
+                                    status_pip_pkh: s.status_pip_pkh
+                                }));
                             %>
                                 <tr class="baris-siswa <%= minat === 'belum_respon' ? 'perlu-dihubungi' : '' %> <%= minat === 'tidak_berminat' ? 'tidak-ikut' : '' %>"
                                     data-nama="<%= (s.nama || '').toLowerCase() %>"
@@ -538,11 +581,13 @@
                                     data-minat="<%= minat %>">
 
                                     <td class="col-cek">
-                                        <% if (bisaCentang) { %>
+                                        <% if (bisaCentang && bolehHapus) { %>
                                             <input type="checkbox" class="cek-siswa" value="<%= s.id_siswa %>"
                                                    data-minat-ok="<%= (bisaUbahMinat && !blokirSiswa) ? '1' : '0' %>"
                                                    data-nama-siswa="<%= s.nama || '' %>"
                                                    aria-label="Pilih <%= s.nama %>">
+                                        <% } else if (bisaCentang) { %>
+                                            <i class="bi bi-lock-fill cek-terkunci" title="<%= alasanTidakBolehHapus %>"></i>
                                         <% } %>
                                     </td>
 
@@ -664,16 +709,22 @@
                                             <% } else { %>
                                                 <button type="button" class="btn-icon" title="Edit data siswa"
                                                         onclick="bukaModalEdit(this)"
-                                                        data-siswa="<%= encodeURIComponent(JSON.stringify(s)) %>">
+                                                        data-siswa="<%= dataEdit %>">
                                                     <i class="bi bi-pencil-square"></i>
                                                 </button>
 
-                                                <form action="/operator/siswa/delete/<%= s.id_siswa %>" method="POST"
-                                                      onsubmit="return confirmDelete(this, 'Hapus data siswa ini beserta akun dan nilainya?')">
-                                                    <button type="submit" class="btn-icon btn-icon-danger" title="Hapus data siswa">
+                                                <% if (bolehHapus) { %>
+                                                    <form action="/operator/siswa/delete/<%= s.id_siswa %>" method="POST"
+                                                          onsubmit="return confirmDelete(this, 'Hapus data siswa ini beserta akun dan nilainya?')">
+                                                        <button type="submit" class="btn-icon btn-icon-danger" title="Hapus data siswa">
+                                                            <i class="bi bi-trash-fill"></i>
+                                                        </button>
+                                                    </form>
+                                                <% } else { %>
+                                                    <button type="button" class="btn-icon btn-icon-danger btn-off" disabled title="<%= alasanTidakBolehHapus %>">
                                                         <i class="bi bi-trash-fill"></i>
                                                     </button>
-                                                </form>
+                                                <% } %>
                                             <% } %>
                                         <% } else { %>
                                             <span class="teks-kunci"><i class="bi bi-lock-fill"></i> Terkunci</span>
@@ -723,12 +774,13 @@
                 <div class="form-group span-2">
                     <label for="nama_tambah">Nama Lengkap</label>
                     <input type="text" name="nama" id="nama_tambah" required autocomplete="off" placeholder="Nama lengkap siswa">
+                    <small class="hint-field"><i class="bi bi-info-circle-fill"></i> Hanya huruf, spasi, apostrof ('), titik (.), dan strip (-). Contoh: Muti'ah. Angka dan simbol lain tidak diperbolehkan.</small>
                 </div>
 
                 <div class="form-group span-2">
                     <label for="sekolah_tambah">Sekolah Asal</label>
                     <input type="text" name="sekolah_asal" id="sekolah_tambah" required autocomplete="off" placeholder="Contoh: SMPN 1 Padang">
-                    <small class="hint-field"><i class="bi bi-info-circle-fill"></i> Hanya SMP / MTs / SMPLB / Paket B. Data SMA, SMK, dan MA tidak diterima.</small>
+                    <small class="hint-field"><i class="bi bi-info-circle-fill"></i> Hanya SMP / MTs / SMPLB / Paket B / SKB SPNF. Data SMA, SMK, dan MA tidak diterima.</small>
                 </div>
 
                 <div class="form-group">
@@ -773,14 +825,15 @@
             <button type="button" class="modal-close" onclick="tutupModal('modalImport')">&times;</button>
         </div>
 
-        <form action="/operator/siswa/import" method="POST" enctype="multipart/form-data">
+        <form action="/operator/siswa/import" method="POST" enctype="multipart/form-data" onsubmit="return prosesImport(this)">
             <p class="import-intro">
                 Pastikan file Excel memiliki kolom NISN, NAMA SISWA, JENIS KELAMIN SISWA, ASAL SEKOLAH,
                 PEKERJAAN AYAH, PEKERJAAN IBU, dan status penerima PIP/PKH sesuai template yang disediakan sistem.
             </p>
             <ul class="import-aturan">
                 <li>NISN harus 10 digit angka dan tidak boleh sama (dalam file maupun dengan data yang sudah ada).</li>
-                <li>ASAL SEKOLAH hanya SMP / MTs / SMPLB / Paket B. Baris berisi SMA/SMK/MA akan dilewati.</li>
+                <li>NAMA SISWA hanya boleh berisi huruf, spasi, apostrof ('), titik (.), dan strip (-). Angka dan simbol lain akan ditolak.</li>
+                <li>ASAL SEKOLAH hanya SMP / MTs / SMPLB / Paket B / SKB SPNF. Baris berisi SMA/SMK/MA akan dilewati.</li>
                 <li>PEKERJAAN AYAH / IBU boleh kosong, otomatis tersimpan "Tidak bekerja".</li>
             </ul>
 
@@ -826,12 +879,13 @@
                 <div class="form-group span-2">
                     <label for="edit_nama">Nama Lengkap</label>
                     <input type="text" name="nama" id="edit_nama" required autocomplete="off" placeholder="Nama lengkap siswa">
+                    <small class="hint-field"><i class="bi bi-info-circle-fill"></i> Hanya huruf, spasi, apostrof ('), titik (.), dan strip (-). Contoh: Muti'ah. Angka dan simbol lain tidak diperbolehkan.</small>
                 </div>
 
                 <div class="form-group span-2">
                     <label for="edit_sekolah">Sekolah Asal</label>
                     <input type="text" name="sekolah_asal" id="edit_sekolah" required autocomplete="off" placeholder="Contoh: SMPN 1 Padang">
-                    <small class="hint-field"><i class="bi bi-info-circle-fill"></i> Hanya SMP / MTs / SMPLB / Paket B. Data SMA, SMK, dan MA tidak diterima.</small>
+                    <small class="hint-field"><i class="bi bi-info-circle-fill"></i> Hanya SMP / MTs / SMPLB / Paket B / SKB SPNF. Data SMA, SMK, dan MA tidak diterima.</small>
                 </div>
 
                 <div class="form-group">
@@ -940,14 +994,39 @@
         return true;
     }
 
+    // Import: tombol dikunci setelah dikirim supaya file besar tidak terkirim dua kali.
+    function prosesImport(form) {
+        const button = form.querySelector('button[type="submit"]');
+        if (button) {
+            // Dikunci setelah event submit selesai agar form tetap terkirim.
+            setTimeout(function() {
+                button.disabled = true;
+                button.innerHTML = '<i class="bi bi-hourglass-split"></i> Mengimpor...';
+            }, 0);
+        }
+        return true;
+    }
+
     // ===== CHECKLIST MASSAL =====
+    // Daftar checkbox disimpan sekali (tidak dicari ulang tiap kali) supaya tetap ringan
+    // walaupun datanya ratusan sampai ribuan baris.
+    let daftarCekboxCache = null;
+
     function semuaCekboxSiswa() {
-        return Array.prototype.slice.call(document.querySelectorAll('.cek-siswa'));
+        if (!daftarCekboxCache) {
+            daftarCekboxCache = Array.prototype.slice.call(document.querySelectorAll('.cek-siswa'));
+        }
+        return daftarCekboxCache;
+    }
+
+    function barisDariCekbox(cb) {
+        if (!cb._tr) cb._tr = cb.closest('tr');
+        return cb._tr;
     }
 
     function cekboxTerlihat() {
         return semuaCekboxSiswa().filter(function(cb) {
-            const tr = cb.closest('tr');
+            const tr = barisDariCekbox(cb);
             return tr && tr.style.display !== 'none';
         });
     }
@@ -958,25 +1037,38 @@
         const hitungHeader = document.getElementById('jumlahHapusHeader');
         const cekSemua = document.getElementById('cekSemua');
 
-        const terlihat = cekboxTerlihat();
-        const dipilih = semuaCekboxSiswa().filter(function(cb) { return cb.checked; });
+        const semua = semuaCekboxSiswa();
+        let jumlahDipilih = 0;
+        let jumlahTerlihat = 0;
+        let jumlahTerlihatDipilih = 0;
 
-        semuaCekboxSiswa().forEach(function(cb) {
-            const tr = cb.closest('tr');
-            if (tr) tr.classList.toggle('terpilih', cb.checked);
-        });
+        // Satu kali putaran saja, class baris hanya disentuh bila memang berubah.
+        for (let i = 0; i < semua.length; i++) {
+            const cb = semua[i];
+            const tr = barisDariCekbox(cb);
+            const terlihat = tr && tr.style.display !== 'none';
 
-        if (hitungEl) hitungEl.textContent = dipilih.length;
-        if (hitungHeader) hitungHeader.textContent = dipilih.length > 0 ? '(' + dipilih.length + ')' : '';
-        if (bar) bar.classList.toggle('tampil', dipilih.length > 0);
+            if (cb.checked) jumlahDipilih++;
+            if (terlihat) {
+                jumlahTerlihat++;
+                if (cb.checked) jumlahTerlihatDipilih++;
+            }
+
+            if (tr && tr.classList.contains('terpilih') !== cb.checked) {
+                tr.classList.toggle('terpilih', cb.checked);
+            }
+        }
+
+        if (hitungEl) hitungEl.textContent = jumlahDipilih;
+        if (hitungHeader) hitungHeader.textContent = jumlahDipilih > 0 ? '(' + jumlahDipilih + ')' : '';
+        if (bar) bar.classList.toggle('tampil', jumlahDipilih > 0);
 
         // Pemberitahuan "belum ada yang dicentang" tidak relevan lagi setelah ada yang dipilih.
-        if (dipilih.length > 0) tutupPemberitahuan();
+        if (jumlahDipilih > 0) tutupPemberitahuan();
 
         if (cekSemua) {
-            const terlihatDipilih = terlihat.filter(function(cb) { return cb.checked; }).length;
-            cekSemua.checked = terlihat.length > 0 && terlihatDipilih === terlihat.length;
-            cekSemua.indeterminate = terlihatDipilih > 0 && terlihatDipilih < terlihat.length;
+            cekSemua.checked = jumlahTerlihat > 0 && jumlahTerlihatDipilih === jumlahTerlihat;
+            cekSemua.indeterminate = jumlahTerlihatDipilih > 0 && jumlahTerlihatDipilih < jumlahTerlihat;
         }
     }
 
@@ -1019,12 +1111,15 @@
             return false;
         }
 
+        // Semua input disusun lewat satu fragment supaya hanya satu kali menyentuh DOM.
+        const fragmen = document.createDocumentFragment();
+
         dipilih.forEach(function(cb) {
             const input = document.createElement('input');
             input.type = 'hidden';
             input.name = 'id_siswa';
             input.value = cb.value;
-            form.appendChild(input);
+            fragmen.appendChild(input);
         });
 
         // Status dikirim lewat input tersembunyi agar tetap terbawa
@@ -1034,7 +1129,9 @@
         inputStatus.type = 'hidden';
         inputStatus.name = 'status_minat';
         inputStatus.value = status;
-        form.appendChild(inputStatus);
+        fragmen.appendChild(inputStatus);
+
+        form.appendChild(fragmen);
 
         let pesan = status === 'tidak_berminat'
             ? 'Yakin mengonfirmasi ' + dipilih.length + ' siswa ini sebagai TIDAK BERMINAT? ' +
@@ -1052,6 +1149,8 @@
     // ===== HAPUS MASSAL =====
     // Dipanggil dari onsubmit #formHapusMassal. Mengisi id siswa yang dicentang,
     // lalu meminta konfirmasi lewat dialog yang sama dengan tombol hapus per baris.
+    // Hanya siswa yang status minatnya belum terisi yang punya checkbox, jadi semua yang
+    // dicentang memang boleh dihapus (server tetap memeriksa ulang).
     function kirimHapusMassal(form) {
         form.querySelectorAll('input[name="id_siswa"]').forEach(function(el) { el.remove(); });
 
@@ -1062,13 +1161,17 @@
             return false;
         }
 
+        const fragmen = document.createDocumentFragment();
+
         dipilih.forEach(function(cb) {
             const input = document.createElement('input');
             input.type = 'hidden';
             input.name = 'id_siswa';
             input.value = cb.value;
-            form.appendChild(input);
+            fragmen.appendChild(input);
         });
+
+        form.appendChild(fragmen);
 
         const contoh = dipilih.slice(0, 3).map(function(cb) { return cb.getAttribute('data-nama-siswa'); }).join(', ');
         const sisa = dipilih.length - 3;
@@ -1104,6 +1207,7 @@
 
     (function() {
         const cekSemua = document.getElementById('cekSemua');
+        const tabel = document.getElementById('tabelSiswa');
 
         if (cekSemua) {
             cekSemua.addEventListener('change', function() {
@@ -1112,9 +1216,14 @@
             });
         }
 
-        semuaCekboxSiswa().forEach(function(cb) {
-            cb.addEventListener('change', perbaruiPilihan);
-        });
+        // Satu listener untuk seluruh tabel (event delegation), bukan satu listener per checkbox.
+        if (tabel) {
+            tabel.addEventListener('change', function(event) {
+                if (event.target && event.target.classList && event.target.classList.contains('cek-siswa')) {
+                    perbaruiPilihan();
+                }
+            });
+        }
     })();
 
     // ===== PENCARIAN DAN FILTER =====
@@ -1125,13 +1234,18 @@
         const barisKosong = document.getElementById('barisKosongCari');
         const hitungEl = document.getElementById('hitungTampil');
 
+        // Daftar baris disimpan sekali, tidak dicari ulang setiap mengetik.
+        const semuaBaris = Array.prototype.slice.call(document.querySelectorAll('.baris-siswa'));
+        let timerCari = null;
+
         function terapkanFilter() {
             const kata = inputCari.value.trim().toLowerCase();
             const status = selectFilter.value;
             const minat = selectMinat.value;
             let tampil = 0;
 
-            document.querySelectorAll('.baris-siswa').forEach(function(row) {
+            for (let i = 0; i < semuaBaris.length; i++) {
+                const row = semuaBaris[i];
                 const nama = row.dataset.nama || '';
                 const nisn = row.dataset.nisn || '';
 
@@ -1140,18 +1254,19 @@
                     (!status || row.dataset.status === status) &&
                     (!minat || row.dataset.minat === minat);
 
-                row.style.display = cocok ? '' : 'none';
+                const tampilBaru = cocok ? '' : 'none';
+                if (row.style.display !== tampilBaru) row.style.display = tampilBaru;
 
                 if (cocok) {
                     tampil++;
                     const nomor = row.querySelector('.no-urut');
-                    if (nomor) nomor.textContent = tampil;
+                    if (nomor && nomor.textContent !== String(tampil)) nomor.textContent = tampil;
                 } else {
                     // Baris yang tersembunyi tidak boleh ikut terkirim (minat maupun hapus).
                     const cb = row.querySelector('.cek-siswa');
-                    if (cb) cb.checked = false;
+                    if (cb && cb.checked) cb.checked = false;
                 }
-            });
+            }
 
             if (barisKosong) barisKosong.style.display = tampil === 0 ? '' : 'none';
             if (hitungEl) hitungEl.textContent = tampil + ' siswa ditampilkan';
@@ -1159,7 +1274,11 @@
             perbaruiPilihan();
         }
 
-        inputCari.addEventListener('input', terapkanFilter);
+        // Pencarian ditunda sebentar (debounce) supaya tidak menyaring ulang di setiap ketukan tombol.
+        inputCari.addEventListener('input', function() {
+            clearTimeout(timerCari);
+            timerCari = setTimeout(terapkanFilter, 150);
+        });
         selectFilter.addEventListener('change', terapkanFilter);
         selectMinat.addEventListener('change', terapkanFilter);
 
@@ -1209,10 +1328,22 @@
     const REGEX_HURUF_SAJA_SISWA = /^[A-Za-zÀ-ÖØ-öø-ÿ]+(?: [A-Za-zÀ-ÖØ-öø-ÿ]+)*$/;
     const REGEX_SEKOLAH_SISWA = /^[A-Za-zÀ-ÖØ-öø-ÿ0-9]+(?: [A-Za-zÀ-ÖØ-öø-ÿ0-9]+)*$/;
 
-    // Jenjang sekolah asal: hanya SMP / MTs / SMPLB / Paket B.
+    // NAMA (DAFTAR PUTIH): hanya huruf, spasi, apostrof ('), titik (.), dan strip (-).
+    // Harus diawali huruf; tanda baca yang sama tidak boleh berulang.
+    // (samakan dengan REGEX_NAMA_VALID di siswaController)
+    const REGEX_NAMA_VALID = /^\p{L}[\p{L}\p{M}'’.\- ]*$/u;
+    const REGEX_NAMA_TANDA_BERULANG = /([.'’\-])\1/;
+    const REGEX_NAMA_KARAKTER_DILARANG = /[^\p{L}\p{M}'’.\- ]/gu;
+
+    function namaValid(teks) {
+        const t = String(teks || '').replace(/\s+/g, ' ').trim();
+        return REGEX_NAMA_VALID.test(t) && !REGEX_NAMA_TANDA_BERULANG.test(t);
+    }
+
+    // Jenjang sekolah asal: hanya SMP / MTs / SMPLB / Paket B / SKB SPNF.
     // Kata jenjang PERTAMA yang ditemukan di teks menentukan hasilnya
     // (mis. "SMA Negeri 1" ditolak, "SMPN 3 Padang" diterima).
-    const JENJANG_DIIZINKAN = ['SMP', 'SMPN', 'SMPS', 'SMPIT', 'SMPLB', 'MTS', 'MTSN', 'MTSS', 'PAKETB'];
+    const JENJANG_DIIZINKAN = ['SMP', 'SMPN', 'SMPS', 'SMPIT', 'SMPLB', 'MTS', 'MTSN', 'MTSS', 'PAKETB', 'SKB', 'SPNF', 'PKBM'];
     const JENJANG_DITOLAK = ['SMA', 'SMAN', 'SMAS', 'SMAIT', 'SMALB', 'SMK', 'SMKN', 'SMKS',
         'MA', 'MAN', 'MAS', 'MAK', 'SD', 'SDN', 'SDS', 'SDIT', 'SDLB', 'MI', 'MIN', 'MIS',
         'PAKETA', 'PAKETC', 'TK', 'PAUD'];
@@ -1238,6 +1369,12 @@
         input.value = input.value.replace(/[^0-9]/g, '');
     }
 
+    // Nama: buang semua karakter selain huruf, spasi, apostrof, titik, dan strip.
+    function sanitizeNamaSiswa(input) {
+        let val = input.value.replace(REGEX_NAMA_KARAKTER_DILARANG, '');
+        input.value = val.replace(/\s{2,}/g, ' ');
+    }
+
     function sanitizeHurufSiswa(input) {
         let val = input.value.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ\s]/g, '');
         input.value = val.replace(/\s{2,}/g, ' ');
@@ -1253,7 +1390,12 @@
         if (el) el.addEventListener('input', function() { sanitizeAngka(this); });
     });
 
-    ['nama_tambah', 'ayah_tambah', 'ibu_tambah', 'edit_nama', 'edit_ayah', 'edit_ibu'].forEach(function(id) {
+    ['nama_tambah', 'edit_nama'].forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', function() { sanitizeNamaSiswa(this); });
+    });
+
+    ['ayah_tambah', 'ibu_tambah', 'edit_ayah', 'edit_ibu'].forEach(function(id) {
         const el = document.getElementById(id);
         if (el) el.addEventListener('input', function() { sanitizeHurufSiswa(this); });
     });
@@ -1268,7 +1410,7 @@
         const peringatanEl = document.getElementById(isEdit ? 'peringatan_siswa_edit' : 'peringatan_siswa_tambah');
 
         const nisnVal = form.elements.nisn.value.trim();
-        const namaVal = form.elements.nama.value.trim();
+        const namaVal = form.elements.nama.value.replace(/\s+/g, ' ').trim();
         const sekolahVal = form.elements.sekolah_asal.value.trim();
         const ayahVal = form.elements.pekerjaan_ayah.value.trim();
         const ibuVal = form.elements.pekerjaan_ibu.value.trim();
@@ -1285,9 +1427,10 @@
 
         if (!nisnVal || !REGEX_ANGKA_SAJA.test(nisnVal)) return gagal('NISN wajib diisi dan hanya boleh berisi angka.', form.elements.nisn);
         if (PANJANG_NISN && nisnVal.length !== PANJANG_NISN) return gagal('NISN harus tepat ' + PANJANG_NISN + ' digit angka.', form.elements.nisn);
-        if (!namaVal || !REGEX_HURUF_SAJA_SISWA.test(namaVal)) return gagal('Nama wajib diisi dan hanya boleh berisi huruf serta spasi.', form.elements.nama);
+        if (!namaVal) return gagal('Nama wajib diisi.', form.elements.nama);
+        if (!namaValid(namaVal)) return gagal('Nama hanya boleh berisi huruf, spasi, apostrof (\'), titik (.), dan strip (-). Angka dan simbol lain tidak diperbolehkan (contoh: Muti\'ah).', form.elements.nama);
         if (!sekolahVal || !REGEX_SEKOLAH_SISWA.test(sekolahVal)) return gagal('Sekolah asal wajib diisi dengan huruf, angka, dan spasi.', form.elements.sekolah_asal);
-        if (!sekolahAsalValid(sekolahVal)) return gagal('Sekolah asal hanya boleh SMP / MTs / SMPLB / Paket B (contoh: SMPN 1 Padang). Data SMA/SMK/MA tidak diterima.', form.elements.sekolah_asal);
+        if (!sekolahAsalValid(sekolahVal)) return gagal('Sekolah asal hanya boleh SMP / MTs / SMPLB / Paket B / SKB SPNF (contoh: SMPN 1 Padang). Data SMA/SMK/MA tidak diterima.', form.elements.sekolah_asal);
 
         // Pekerjaan orang tua OPSIONAL: kosong = otomatis "Tidak bekerja" di server.
         if (ayahVal && !REGEX_HURUF_SAJA_SISWA.test(ayahVal)) return gagal('Pekerjaan ayah hanya boleh berisi huruf dan spasi (boleh dikosongkan).', form.elements.pekerjaan_ayah);

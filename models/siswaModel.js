@@ -2,8 +2,20 @@ const db = require('../config/database');
 
 const PEKERJAAN_DEFAULT = 'Tidak bekerja';
 
+// Jumlah baris per satu INSERT multi-baris saat import (menjaga kecepatan tanpa melebihi batas paket MySQL).
+const UKURAN_CHUNK_INSERT = 200;
+
+const SQL_INSERT_BANYAK =
+    `INSERT INTO siswa (id_periode, nisn, nama, jenis_kelamin, sekolah_asal, pekerjaan_ayah, pekerjaan_ibu, status_pip_pkh, status_penerimaan)
+     VALUES ?`;
+
 function bersihkan(nilai) {
     return String(nilai === undefined || nilai === null ? '' : nilai).replace(/\s+/g, ' ').trim();
+}
+
+// Status minat yang sudah terisi (siswa sudah merespons / dikonfirmasi operator).
+function minatSudahTerisi(status) {
+    return status === 'berminat' || status === 'tidak_berminat';
 }
 
 const siswaModel = {
@@ -72,15 +84,39 @@ const siswaModel = {
         }
     },
 
+    // Hapus satu siswa. DITOLAK jika status minat sudah terisi (berminat / tidak_berminat).
+    // Return: { ok: true } atau { ok: false, alasan: 'SISWA_TIDAK_DITEMUKAN' | 'SUDAH_MERESPONS' }
     async deleteSiswa(id_siswa) {
         const conn = await db.getConnection();
         try {
             await conn.beginTransaction();
+
+            const [rows] = await conn.query(
+                `SELECT s.id_siswa, a.status_minat
+                 FROM siswa s
+                 LEFT JOIN akun_siswa a ON a.id_siswa = s.id_siswa
+                 WHERE s.id_siswa = ?
+                 FOR UPDATE`,
+                [id_siswa]
+            );
+
+            if (rows.length === 0) {
+                await conn.rollback();
+                return { ok: false, alasan: 'SISWA_TIDAK_DITEMUKAN' };
+            }
+
+            if (minatSudahTerisi(rows[0].status_minat)) {
+                await conn.rollback();
+                return { ok: false, alasan: 'SUDAH_MERESPONS' };
+            }
+
             await conn.query('DELETE FROM hasil_waspas WHERE id_siswa = ?', [id_siswa]);
             await conn.query('DELETE FROM nilai_siswa WHERE id_siswa = ?', [id_siswa]);
             await conn.query('DELETE FROM akun_siswa WHERE id_siswa = ?', [id_siswa]);
             await conn.query('DELETE FROM siswa WHERE id_siswa = ?', [id_siswa]);
             await conn.commit();
+
+            return { ok: true };
         } catch (err) {
             await conn.rollback();
             throw err;
@@ -89,6 +125,7 @@ const siswaModel = {
         }
     },
 
+    // Hapus banyak siswa. Siswa yang status minatnya sudah terisi OTOMATIS DILEWATI (tidak dihapus).
     async deleteSiswaMassal(daftarId, id_periode) {
         if (!Array.isArray(daftarId) || daftarId.length === 0) {
             return { ok: false, alasan: 'TIDAK_ADA_PILIHAN' };
@@ -110,7 +147,11 @@ const siswaModel = {
             }
 
             const [rows] = await conn.query(
-                'SELECT id_siswa FROM siswa WHERE id_periode = ? AND id_siswa IN (?) FOR UPDATE',
+                `SELECT s.id_siswa, a.status_minat
+                 FROM siswa s
+                 LEFT JOIN akun_siswa a ON a.id_siswa = s.id_siswa
+                 WHERE s.id_periode = ? AND s.id_siswa IN (?)
+                 FOR UPDATE`,
                 [id_periode, daftarId]
             );
 
@@ -119,19 +160,29 @@ const siswaModel = {
                 return { ok: false, alasan: 'SISWA_TIDAK_DITEMUKAN' };
             }
 
-            const idValid = rows.map(r => r.id_siswa);
+            const idBolehHapus = rows
+                .filter(r => !minatSudahTerisi(r.status_minat))
+                .map(r => r.id_siswa);
 
-            await conn.query('DELETE FROM hasil_waspas WHERE id_siswa IN (?)', [idValid]);
-            await conn.query('DELETE FROM nilai_siswa WHERE id_siswa IN (?)', [idValid]);
-            await conn.query('DELETE FROM akun_siswa WHERE id_siswa IN (?)', [idValid]);
-            await conn.query('DELETE FROM siswa WHERE id_siswa IN (?)', [idValid]);
+            const dilewatiMinat = rows.length - idBolehHapus.length;
+
+            if (idBolehHapus.length === 0) {
+                await conn.rollback();
+                return { ok: false, alasan: 'SUDAH_MERESPONS' };
+            }
+
+            await conn.query('DELETE FROM hasil_waspas WHERE id_siswa IN (?)', [idBolehHapus]);
+            await conn.query('DELETE FROM nilai_siswa WHERE id_siswa IN (?)', [idBolehHapus]);
+            await conn.query('DELETE FROM akun_siswa WHERE id_siswa IN (?)', [idBolehHapus]);
+            await conn.query('DELETE FROM siswa WHERE id_siswa IN (?)', [idBolehHapus]);
 
             await conn.commit();
 
             return {
                 ok: true,
-                dihapus: idValid.length,
-                dilewati: daftarId.length - idValid.length
+                dihapus: idBolehHapus.length,
+                dilewatiMinat,
+                dilewati: daftarId.length - rows.length
             };
         } catch (err) {
             await conn.rollback();
@@ -154,11 +205,24 @@ const siswaModel = {
         return rows.length > 0;
     },
 
+    // Import massal CEPAT:
+    //  - NISN yang sudah ada diambil SEKALI (bukan 1 query per baris),
+    //  - data dimasukkan dengan INSERT multi-baris per 200 data di dalam transaksi.
+    // Jika satu kelompok gagal (misal bentrok NISN karena input bersamaan), kelompok itu
+    // diulang baris per baris supaya baris yang bermasalah saja yang dilaporkan gagal.
     async bulkInsert(dataArray, id_periode) {
         let berhasil = 0;
         let gagal = 0;
         const pesanGagal = [];
         const nisnDalamFile = new Set();
+
+        const [barisAda] = await db.query(
+            'SELECT nisn FROM siswa WHERE id_periode = ?',
+            [id_periode]
+        );
+        const nisnSudahAda = new Set(barisAda.map(r => bersihkan(r.nisn)));
+
+        const kandidat = [];
 
         for (const row of dataArray) {
             const labelBaris = row.baris ? `Baris ${row.baris}` : 'Baris ?';
@@ -172,20 +236,61 @@ const siswaModel = {
 
             nisnDalamFile.add(nisnBersih);
 
-            try {
-                const exists = await siswaModel.checkNisnExists(nisnBersih, id_periode);
-
-                if (exists) {
-                    gagal++;
-                    pesanGagal.push(`${labelBaris} - NISN ${nisnBersih} (${row.nama}): sudah terdaftar di sistem.`);
-                    continue;
-                }
-
-                await siswaModel.createSiswa({ ...row, nisn: nisnBersih, id_periode });
-                berhasil++;
-            } catch (err) {
+            if (nisnSudahAda.has(nisnBersih)) {
                 gagal++;
-                pesanGagal.push(`${labelBaris} - NISN ${nisnBersih || '-'} (${row.nama || '-'}): ${err.message}`);
+                pesanGagal.push(`${labelBaris} - NISN ${nisnBersih} (${row.nama}): sudah terdaftar di sistem.`);
+                continue;
+            }
+
+            kandidat.push({ row, labelBaris, nisnBersih });
+        }
+
+        for (let i = 0; i < kandidat.length; i += UKURAN_CHUNK_INSERT) {
+            const potongan = kandidat.slice(i, i + UKURAN_CHUNK_INSERT);
+
+            const nilaiBanyak = potongan.map(({ row, nisnBersih }) => [
+                id_periode,
+                nisnBersih,
+                bersihkan(row.nama),
+                row.jenis_kelamin,
+                bersihkan(row.sekolah_asal),
+                bersihkan(row.pekerjaan_ayah) || PEKERJAAN_DEFAULT,
+                bersihkan(row.pekerjaan_ibu) || PEKERJAAN_DEFAULT,
+                row.status_pip_pkh ? 1 : 0,
+                'belum_diproses'
+            ]);
+
+            let conn;
+            let sukseSekaligus = false;
+
+            try {
+                conn = await db.getConnection();
+                await conn.beginTransaction();
+                await conn.query(SQL_INSERT_BANYAK, [nilaiBanyak]);
+                await conn.commit();
+                sukseSekaligus = true;
+            } catch (err) {
+                if (conn) {
+                    try { await conn.rollback(); } catch (e) { }
+                }
+            } finally {
+                if (conn) conn.release();
+            }
+
+            if (sukseSekaligus) {
+                berhasil += potongan.length;
+                continue;
+            }
+
+            // Cadangan: ulangi baris per baris untuk kelompok yang gagal.
+            for (const { row, labelBaris, nisnBersih } of potongan) {
+                try {
+                    await siswaModel.createSiswa({ ...row, nisn: nisnBersih, id_periode });
+                    berhasil++;
+                } catch (err) {
+                    gagal++;
+                    pesanGagal.push(`${labelBaris} - NISN ${nisnBersih || '-'} (${row.nama || '-'}): ${err.message}`);
+                }
             }
         }
 

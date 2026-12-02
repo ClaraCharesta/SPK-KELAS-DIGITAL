@@ -16,6 +16,14 @@
         .nama-otomatis-box .kunci { margin-left: auto; color: #9aa5b8; font-size: 13px; }
         .nama-otomatis-catatan { font-size: 12px; color: #6b7685; margin-top: 6px; }
 
+        /* Kolom isian nilai perbandingan (polos: hanya ketik angka) */
+        .input-nilai-fucom {
+            width: 140px; padding: 9px 12px; border: 1.5px solid #dcdfe6; border-radius: 8px;
+            font-size: 15px; font-family: inherit; outline: none; background: #fff;
+        }
+        .input-nilai-fucom:focus { border-color: #1d4ed8; box-shadow: 0 0 0 3px rgba(29, 78, 216, .12); }
+        .input-nilai-fucom.tidak-valid { border-color: #e74c3c; }
+
         /* Responsif tambahan */
         .tabel-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
         @media (max-width: 640px) {
@@ -133,7 +141,7 @@
                         <ol style="padding-left:20px; font-size:14px; color:#333; line-height:1.8;">
                             <li>Klik <strong>"Input Data Perbandingan Kriteria"</strong>. Nama responden <strong>otomatis diambil dari nama pada menu Profil</strong> akun yang sedang login (tidak perlu diketik). Pastikan nama di Profil sudah benar dan login memakai akun pengambil keputusan resmi (misalnya Waka Kurikulum).</li>
                             <li>Urutkan 6 kriteria dari yang <strong>paling penting</strong> ke yang <strong>paling kurang penting</strong>. Urutan dan nilai yang diinput merupakan hasil kesepakatan/musyawarah bersama guru-guru terkait, bukan opini pribadi satu orang saja.</li>
-                            <li>Isi nilai perbandingan antar kriteria yang bersebelahan dengan <strong>mengetik angka</strong>, memakai tombol <strong>+ / −</strong> (tahan untuk menaik/menurunkan cepat), tombol panah atas/bawah di keyboard, atau tombol <strong>nilai cepat</strong>. Aturan pengisian:</li>
+                            <li>Isi nilai perbandingan antar kriteria yang bersebelahan dengan <strong>mengetik angka</strong>. Aturan pengisian:</li>
                         </ol>
 
                         <div class="tabel-scroll">
@@ -422,8 +430,6 @@
                     Kriteria yang sudah dipilih akan otomatis hilang dari pilihan urutan lain.
                 </p>
 
-                <div class="urutan-preview"></div>
-
                 <% kriteriaList.forEach(function(k, idx) { %>
                     <label>Kriteria <%= idx + 1 %></label>
                     <select name="id_kriteria_urutan" class="urutan-select" data-index="<%= idx %>" required>
@@ -444,36 +450,19 @@
                     <div class="skala-group" data-index="<%= i %>">
                         <div class="pair-label">Kriteria <%= i + 1 %> dibanding Kriteria <%= i + 2 %></div>
 
-                        <div class="skala-stepper">
-                            <button type="button" class="btn-skala" data-aksi="kurang" aria-label="Kurangi nilai"><i class="bi bi-dash-lg"></i></button>
-                            <input type="text"
-                                   name="nilai_perbandingan_<%= i %>"
-                                   class="input-skala"
-                                   inputmode="decimal"
-                                   maxlength="4"
-                                   placeholder="1,5"
-                                   autocomplete="off">
-                            <button type="button" class="btn-skala" data-aksi="tambah" aria-label="Tambah nilai"><i class="bi bi-plus-lg"></i></button>
-                        </div>
+                        <input type="text"
+                               name="nilai_perbandingan_<%= i %>"
+                               class="input-nilai-fucom"
+                               inputmode="decimal"
+                               maxlength="4"
+                               placeholder="contoh: 1,5"
+                               autocomplete="off">
 
-                        <div class="skala-chips">
-                            <button type="button" class="chip-nilai" data-nilai="1">1</button>
-                            <button type="button" class="chip-nilai" data-nilai="1,5">1,5</button>
-                            <button type="button" class="chip-nilai" data-nilai="2">2</button>
-                            <button type="button" class="chip-nilai" data-nilai="3">3</button>
-                            <button type="button" class="chip-nilai" data-nilai="4">4</button>
-                        </div>
-
-                        <div class="skala-hint">Lebih dari 0 sampai 9, maksimal 2 angka desimal. Panah atas/bawah juga bisa dipakai.</div>
+                        <div class="skala-hint">Lebih dari 0 sampai 9, maksimal 2 angka desimal (contoh: 1 atau 1,5).</div>
                         <div class="skala-warn">Nilai di atas 4 tergolong besar dan berisiko membuat hasil pembobotan tidak konsisten.</div>
                         <div class="skala-error"></div>
                     </div>
                 <% } %>
-
-                <div class="progres-wrap">
-                    <div class="progres-track"><div class="progres-bar"></div></div>
-                    <div class="progres-teks">Terisi 0 isian</div>
-                </div>
 
                 <div class="peringatan-form"></div>
 
@@ -497,7 +486,6 @@
 
         // ==== ATURAN VALIDASI ====
         var REGEX_SKALA = /^[0-9](,[0-9]{1,2})?$/;
-        var LANGKAH = 0.5;
         var AMBANG_BESAR = 4;
         var PESAN_SKALA = 'Isi angka lebih dari 0 sampai 9 (maksimal 2 desimal). Nilai 0, 0,0, 0,00, dan angka 10 ke atas tidak diperbolehkan.';
 
@@ -517,26 +505,19 @@
             return depan + ',' + belakang;
         }
 
-        function formatAngka(n) { return String(n).replace('.', ','); }
-
         // ==== INISIALISASI SATU FORM (dipakai modal input & edit) ====
         function initForm(form) {
             var selects = Array.prototype.slice.call(form.querySelectorAll('.urutan-select'));
             var groups = Array.prototype.slice.call(form.querySelectorAll('.skala-group'));
             var formWarn = form.querySelector('.peringatan-form');
-            var preview = form.querySelector('.urutan-preview');
-            var progresTeks = form.querySelector('.progres-teks');
-            var progresBar = form.querySelector('.progres-bar');
             var submitBtn = form.querySelector('button[type="submit"]');
-            // Nama responden otomatis dari profil, jadi tidak dihitung sebagai isian.
-            var totalIsian = selects.length + groups.length;
 
             // Daftar lengkap kriteria (master), diambil sekali dari dropdown pertama saat halaman dimuat.
             var semuaOpsi = Array.prototype.slice.call(selects[0].options)
                 .filter(function (o) { return o.value; })
                 .map(function (o) { return { value: o.value, text: o.textContent }; });
 
-            function inputDari(g) { return g.querySelector('.input-skala'); }
+            function inputDari(g) { return g.querySelector('.input-nilai-fucom'); }
             function namaKriteria(sel) { return sel.value ? kriteriaMap[sel.value] : null; }
 
             // Bangun ulang isi satu dropdown.
@@ -586,56 +567,29 @@
                 });
             }
 
-            function sinkronPreview() {
-                preview.innerHTML = '';
-                selects.forEach(function (s, i) {
-                    var chip = document.createElement('span');
-                    chip.className = 'chip-urutan' + (s.value ? ' terisi' : '');
-                    chip.textContent = (i + 1) + '. ' + (namaKriteria(s) || '—');
-                    preview.appendChild(chip);
-                });
-            }
-
             // paksa = true: tampilkan error walau kosong (saat submit).
             function periksaGroup(g, paksa) {
                 var input = inputDari(g);
-                var stepper = g.querySelector('.skala-stepper');
                 var err = g.querySelector('.skala-error');
                 var warn = g.querySelector('.skala-warn');
                 var teks = input.value.trim();
                 var valid = skalaValid(teks);
                 var tampilError = !valid && (paksa || (teks !== '' && input.dataset.disentuh === '1'));
 
-                stepper.classList.toggle('valid', valid);
-                stepper.classList.toggle('tidak-valid', tampilError);
+                input.classList.toggle('tidak-valid', tampilError);
                 err.style.display = tampilError ? 'block' : 'none';
                 if (tampilError) err.textContent = PESAN_SKALA;
 
                 var besar = valid && Number(teks.replace(',', '.')) > AMBANG_BESAR;
                 warn.style.display = besar ? 'block' : 'none';
 
-                Array.prototype.forEach.call(g.querySelectorAll('.chip-nilai'), function (c) {
-                    c.classList.toggle('aktif', valid && c.dataset.nilai === teks);
-                });
-
                 return valid;
-            }
-
-            function hitungProgres() {
-                var terisi = 0;
-                selects.forEach(function (s) { if (s.value) terisi++; });
-                groups.forEach(function (g) { if (skalaValid(inputDari(g).value.trim())) terisi++; });
-                progresTeks.textContent = 'Terisi ' + terisi + ' dari ' + totalIsian + ' isian';
-                progresBar.style.width = ((terisi / totalIsian) * 100) + '%';
-                progresBar.classList.toggle('penuh', terisi === totalIsian);
             }
 
             function segarkan() {
                 sinkronOpsi();
                 sinkronLabel();
-                sinkronPreview();
                 groups.forEach(function (g) { periksaGroup(g, false); });
-                hitungProgres();
             }
 
             function sembunyikanPeringatan() {
@@ -647,26 +601,6 @@
                 formWarn.style.display = 'block';
             }
 
-            // ---- Ubah nilai lewat stepper ----
-            function ubah(input, arah) {
-                var teks = input.value.trim().replace(',', '.');
-                var angka = Number(teks);
-                if (teks === '' || !isFinite(angka)) {
-                    angka = 1;
-                } else {
-                    angka = angka + (arah * LANGKAH);
-                }
-                angka = Math.round(angka * 100) / 100;
-                if (angka > 9) angka = 9;
-                if (angka <= 0) return false;
-
-                input.value = formatAngka(angka);
-                input.dataset.disentuh = '1';
-                periksaGroup(input.closest('.skala-group'), false);
-                hitungProgres();
-                return true;
-            }
-
             // ---- Event: dropdown urutan ----
             selects.forEach(function (s) {
                 s.addEventListener('change', function () {
@@ -675,76 +609,19 @@
                 });
             });
 
-            // ---- Event: kolom skala ----
+            // ---- Event: kolom nilai ----
             groups.forEach(function (g) {
                 var input = inputDari(g);
 
                 input.addEventListener('input', function () {
                     this.value = bersihkanSkala(this.value);
                     periksaGroup(g, false);
-                    hitungProgres();
                 });
 
                 input.addEventListener('blur', function () {
                     this.dataset.disentuh = '1';
                     periksaGroup(g, false);
                 });
-
-                input.addEventListener('keydown', function (e) {
-                    if (e.key === 'ArrowUp') { e.preventDefault(); ubah(this, 1); }
-                    if (e.key === 'ArrowDown') { e.preventDefault(); ubah(this, -1); }
-                });
-
-                Array.prototype.forEach.call(g.querySelectorAll('.chip-nilai'), function (chip) {
-                    chip.addEventListener('click', function () {
-                        input.value = chip.dataset.nilai;
-                        input.dataset.disentuh = '1';
-                        periksaGroup(g, false);
-                        hitungProgres();
-                        input.focus();
-                    });
-                });
-            });
-
-            // ---- Event: tombol +/− (klik, tahan = ulang cepat) ----
-            var timerTunda = null;
-            var timerUlang = null;
-
-            function berhenti() {
-                clearTimeout(timerTunda);
-                clearInterval(timerUlang);
-                timerTunda = null;
-                timerUlang = null;
-            }
-
-            form.addEventListener('pointerdown', function (e) {
-                var btn = e.target.closest('.btn-skala');
-                if (!btn) return;
-                e.preventDefault();
-
-                var input = btn.parentElement.querySelector('.input-skala');
-                var arah = btn.dataset.aksi === 'tambah' ? 1 : -1;
-
-                berhenti();
-                ubah(input, arah);
-
-                timerTunda = setTimeout(function () {
-                    timerUlang = setInterval(function () {
-                        if (!ubah(input, arah)) berhenti();
-                    }, 90);
-                }, 400);
-            });
-
-            document.addEventListener('pointerup', berhenti);
-            document.addEventListener('pointercancel', berhenti);
-            form.addEventListener('pointerleave', berhenti);
-
-            // Aktivasi lewat keyboard (Enter/Spasi pada tombol) tidak punya pointerdown.
-            form.addEventListener('click', function (e) {
-                var btn = e.target.closest('.btn-skala');
-                if (!btn || e.detail !== 0) return;
-                var input = btn.parentElement.querySelector('.input-skala');
-                ubah(input, btn.dataset.aksi === 'tambah' ? 1 : -1);
             });
 
             // ---- Kosongkan & isi ----
