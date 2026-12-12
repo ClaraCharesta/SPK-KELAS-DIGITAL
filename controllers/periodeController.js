@@ -51,35 +51,37 @@ function rentangTahunAjaran(tahun_ajaran) {
 
 function validasiTanggalPeriode(mulai, selesai, mulaiLama = null, selesaiLama = null, tahunAjaran = null) {
     const hariIni = hariIniString();
-    const minSelesai = tambahHariString(hariIni, MIN_JARAK_HARI_SELESAI);
 
     const mulaiBaru = mulai || '';
     const selesaiBaru = selesai || '';
     const mulaiBerubah = mulaiBaru !== (mulaiLama || '');
-    const selesaiBerubah = selesaiBaru !== (selesaiLama || '');
+
+    if (!mulaiBaru) {
+        return 'Tanggal mulai wajib diisi.';
+    }
+    if (!selesaiBaru) {
+        return 'Tanggal selesai wajib diisi.';
+    }
 
     const rentang = rentangTahunAjaran(tahunAjaran);
     if (rentang) {
         const teksRentang = `tahun ajaran ${String(tahunAjaran).trim()} (${formatTanggalIndoServer(rentang.min)} sampai ${formatTanggalIndoServer(rentang.max)})`;
 
-        if (mulaiBaru && (mulaiBaru < rentang.min || mulaiBaru > rentang.max)) {
+        if (mulaiBaru < rentang.min || mulaiBaru > rentang.max) {
             return `Tanggal mulai harus berada di dalam ${teksRentang}.`;
         }
-        if (selesaiBaru && (selesaiBaru < rentang.min || selesaiBaru > rentang.max)) {
+        if (selesaiBaru < rentang.min || selesaiBaru > rentang.max) {
             return `Tanggal selesai harus berada di dalam ${teksRentang}.`;
         }
     }
 
-    if (mulaiBaru && mulaiBerubah && mulaiBaru < hariIni) {
+    if (mulaiBerubah && mulaiBaru < hariIni) {
         return `Tanggal mulai tidak boleh sebelum hari ini (${formatTanggalIndoServer(hariIni)}).`;
     }
 
-    if (selesaiBaru && selesaiBerubah && selesaiBaru < minSelesai) {
-        return `Tanggal selesai minimal ${MIN_JARAK_HARI_SELESAI} hari dari hari ini, yaitu ${formatTanggalIndoServer(minSelesai)} atau setelahnya.`;
-    }
-
-    if (mulaiBaru && selesaiBaru && selesaiBaru < mulaiBaru) {
-        return 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
+    const minSelesai = tambahHariString(mulaiBaru, MIN_JARAK_HARI_SELESAI);
+    if (selesaiBaru < minSelesai) {
+        return `Tanggal selesai minimal ${MIN_JARAK_HARI_SELESAI} hari setelah tanggal mulai, yaitu ${formatTanggalIndoServer(minSelesai)} atau setelahnya.`;
     }
 
     return null;

@@ -1834,3 +1834,54 @@ tr.baris-seri td:first-child { box-shadow:inset 3px 0 0 #f59e0b; }
         max-height: 260px;
     }
 }
+
+/* =====================================================================
+   HALAMAN PERIODE  (dipindah dari <style> di views/admin/periode.ejs)
+   Aturan yang bisa bentrok dengan halaman lain di-scope ke .periode-page
+   (class di <body> periode.ejs) supaya halaman lain tidak ikut berubah.
+   ===================================================================== */
+.ta-field {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    border: 1.5px solid #dcdfe6; border-radius: 12px; padding: 6px 16px;
+    background: #fff; width: fit-content; max-width: 100%;
+    transition: border-color .15s, box-shadow .15s;
+}
+.ta-field:focus-within { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+.ta-field.tidak-valid { border-color: #e74c3c; box-shadow: 0 0 0 3px rgba(231,76,60,.12); }
+.ta-field input {
+    width: 84px !important; border: none !important; outline: none !important;
+    box-shadow: none !important; background: transparent !important;
+    text-align: center; font-size: 22px; font-weight: 600; letter-spacing: 5px;
+    padding: 8px 0 !important; margin: 0 !important; color: #0b2545;
+}
+.ta-field input::placeholder { color: #c3cad8; letter-spacing: 5px; font-weight: 400; }
+.ta-slash { font-size: 28px; color: #9aa5b8; font-weight: 300; line-height: 1; user-select: none; }
+.ta-bantuan { font-size: 12px; color: #6b7685; margin-top: 6px; }
+.ta-bantuan strong { color: #1d4ed8; }
+.ta-field.ta-tetap { background: #f3f5f9; border-color: #dcdfe6; cursor: not-allowed; padding: 10px 18px; }
+.ta-field.ta-tetap:focus-within { border-color: #dcdfe6; box-shadow: none; }
+.ta-teks { font-size: 22px; font-weight: 600; letter-spacing: 3px; color: #0b2545; user-select: none; }
+.ta-ikon-kunci { font-size: 16px; color: #9aa5b8; }
+.tgl-bantuan { font-size: 12px; color: #6b7685; margin-top: 4px; }
+.rentang-info {
+    font-size: 12px; color: #1d4ed8; background: #eef4ff; border-radius: 8px;
+    padding: 8px 10px; margin-top: 10px; display: flex; gap: 6px; align-items: flex-start;
+}
+.btn-icon.terkunci, .btn-icon:disabled {
+    opacity: .35; cursor: not-allowed; pointer-events: none;
+}
+.aksi-wrap { display: inline-block; }
+
+.tabel-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tabel-scroll .data-table { min-width: 640px; }
+.periode-page .modal-box { max-width: 560px; width: calc(100% - 24px); max-height: 92vh; overflow-y: auto; }
+.periode-page .modal-box input[type="date"],
+.periode-page .modal-box input[type="number"] { width: 100%; box-sizing: border-box; }
+@media (max-width: 640px) {
+    .periode-page .panel-header-row { flex-wrap: wrap; gap: 10px; }
+    .periode-page .panel-header-row .btn-primary { width: 100%; justify-content: center; }
+    .ta-field input { width: 64px !important; font-size: 18px; letter-spacing: 3px; }
+    .ta-teks { font-size: 18px; letter-spacing: 2px; }
+    .periode-page .modal-footer { flex-wrap: wrap; gap: 8px; }
+    .periode-page .modal-footer button { flex: 1; }
+}

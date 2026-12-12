@@ -14,10 +14,8 @@ const REGEX_ANGKA_SAJA = /^[0-9]+$/;
 const REGEX_HURUF_SAJA = /^[A-Za-zÀ-ÖØ-öø-ÿ]+( [A-Za-zÀ-ÖØ-öø-ÿ]+)*$/;
 const REGEX_SEKOLAH = /^[A-Za-zÀ-ÖØ-öø-ÿ0-9]+( [A-Za-zÀ-ÖØ-öø-ÿ0-9]+)*$/;
 
-// NAMA (DAFTAR PUTIH): hanya huruf, spasi, apostrof ('), titik (.), dan strip (-).
-// Harus diawali huruf. Angka dan simbol lain (? : | { } + _ ~ ! @ # dst.) otomatis ditolak.
+
 const REGEX_NAMA_VALID = /^\p{L}[\p{L}\p{M}'’.\- ]*$/u;
-// Tanda baca yang sama tidak boleh berulang (.., --, '').
 const REGEX_NAMA_TANDA_BERULANG = /([.'’\-])\1/;
 
 function namaValid(teks) {
@@ -35,8 +33,7 @@ const PEKERJAAN_DEFAULT = 'Tidak bekerja';
 const PESAN_SEKOLAH_TIDAK_VALID =
     'Sekolah asal hanya boleh SMP / MTs / SMPLB / Paket B / SKB SPNF (contoh: SMPN 1 Padang). Data SMA/SMK/MA tidak diterima.';
 
-// SKB / SPNF / PKBM (pendidikan nonformal setara SMP) ikut diizinkan,
-// contoh: "SKB SPNF WILAYAH 1 KOTA PADANG".
+
 const JENJANG_DIIZINKAN = new Set([
     'SMP', 'SMPN', 'SMPS', 'SMPIT', 'SMPLB',
     'MTS', 'MTSN', 'MTSS',
@@ -84,7 +81,14 @@ function pekerjaanAtauDefault(nilai) {
 
 function pekerjaanImportBersih(nilai) {
     const teks = rapikan(nilai);
-    return REGEX_HURUF_SAJA.test(teks) ? teks : '';
+    return /^[-–—]*$/.test(teks) ? '' : teks;
+}
+
+function jenisKelaminImport(nilai) {
+    const teks = rapikan(nilai).toUpperCase().replace(/[\s-]/g, '');
+    if (['L', 'LAKILAKI', 'PRIA'].includes(teks)) return 'L';
+    if (['P', 'PEREMPUAN', 'WANITA'].includes(teks)) return 'P';
+    return '';
 }
 
 function sekolahImportBersih(nilai) {
@@ -154,6 +158,10 @@ function getAlasanGagalBarisSiswa(row) {
         alasan.push('kolom NAMA SISWA kosong');
     } else if (!namaValid(row.nama)) {
         alasan.push(`kolom NAMA SISWA "${row.nama}" hanya boleh berisi huruf, spasi, apostrof, titik, dan strip`);
+    }
+
+    if (!row.jenis_kelamin) {
+        alasan.push('kolom JENIS KELAMIN SISWA kosong atau tidak dikenali (isi L atau P)');
     }
 
     if (!row.sekolah_asal) {
@@ -303,7 +311,7 @@ const siswaController = {
                 throw dupErr;
             }
 
-            await userModel.logActivity(req.session.user.id_user, `Admin menambahkan data siswa: ${namaBersih}`);
+            await userModel.logActivity(req.session.user.id_user, `Operator menambahkan data siswa: ${namaBersih}`);
             await waspasModel.invalidateHasilJikaAda(periode.id_periode);
 
             return redirectSuccess(res, 'Data siswa berhasil ditambahkan. Klik "Buat Akun Siswa" untuk membuat akunnya.');
@@ -372,7 +380,7 @@ const siswaController = {
                 );
             }
 
-            await userModel.logActivity(req.session.user.id_user, `Admin memperbarui data siswa: ${namaBersih}`);
+            await userModel.logActivity(req.session.user.id_user, `Operator memperbarui data siswa: ${namaBersih}`);
             await waspasModel.invalidateHasilJikaAda(periode.id_periode);
 
             return redirectSuccess(res, 'Data siswa berhasil diperbarui.');
@@ -570,7 +578,7 @@ const siswaController = {
 
             await userModel.logActivity(
                 req.session.user.id_user,
-                `Admin menghapus ${hasil.dihapus} data siswa beserta akun dan nilainya (checklist massal)`
+                `Operator menghapus ${hasil.dihapus} data siswa beserta akun dan nilainya (checklist massal)`
             );
 
             await waspasModel.invalidateHasilJikaAda(periode.id_periode);
@@ -622,7 +630,7 @@ const siswaController = {
                 return redirectError(res, PESAN_HAPUS_SATU[hasil.alasan] || 'Data siswa gagal dihapus.');
             }
 
-            await userModel.logActivity(req.session.user.id_user, `Admin menghapus data siswa: ${siswa.nama}`);
+            await userModel.logActivity(req.session.user.id_user, `Operator menghapus data siswa: ${siswa.nama}`);
             await waspasModel.invalidateHasilJikaAda(periode.id_periode);
 
             return redirectSuccess(res, 'Data siswa berhasil dihapus.');
@@ -684,9 +692,7 @@ const siswaController = {
                 baris: idx + 2,
                 nisn: rapikan(row['NISN'] || row['nisn'] || ''),
                 nama: rapikan(row['NAMA SISWA'] || row['nama'] || ''),
-                jenis_kelamin: String(row['JENIS KELAMIN SISWA'] || row['jenis_kelamin'] || '')
-                    .toUpperCase()
-                    .startsWith('L') ? 'L' : 'P',
+                jenis_kelamin: jenisKelaminImport(row['JENIS KELAMIN SISWA'] || row['jenis_kelamin']),
                 sekolah_asal: sekolahImportBersih(row['ASAL SEKOLAH'] || row['sekolah_asal'] || ''),
                 pekerjaan_ayah: pekerjaanImportBersih(
                     row['PEKERJAAAN AYAH'] || row['PEKERJAAN AYAH'] || row['pekerjaan_ayah'] || ''
@@ -737,7 +743,7 @@ const siswaController = {
 
             const hasil = await siswaModel.bulkInsert(dataSiswa, periode.id_periode);
 
-            await userModel.logActivity(req.session.user.id_user, `Admin mengimpor ${hasil.berhasil} data siswa dari Excel`);
+            await userModel.logActivity(req.session.user.id_user, `Operator mengimpor ${hasil.berhasil} data siswa dari Excel`);
             await waspasModel.invalidateHasilJikaAda(periode.id_periode);
 
             let pesan = `Import selesai: ${hasil.berhasil} berhasil, ${hasil.gagal} gagal.`;

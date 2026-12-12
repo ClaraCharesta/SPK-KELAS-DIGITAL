@@ -3,54 +3,8 @@
 <head>
     <title>Kelola Periode Seleksi</title>
     <%- include('../partials/head') %>
-    <style>
-        .ta-field {
-            display: flex; align-items: center; justify-content: center; gap: 8px;
-            border: 1.5px solid #dcdfe6; border-radius: 12px; padding: 6px 16px;
-            background: #fff; width: fit-content; max-width: 100%;
-            transition: border-color .15s, box-shadow .15s;
-        }
-        .ta-field:focus-within { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
-        .ta-field.tidak-valid { border-color: #e74c3c; box-shadow: 0 0 0 3px rgba(231,76,60,.12); }
-        .ta-field input {
-            width: 84px !important; border: none !important; outline: none !important;
-            box-shadow: none !important; background: transparent !important;
-            text-align: center; font-size: 22px; font-weight: 600; letter-spacing: 5px;
-            padding: 8px 0 !important; margin: 0 !important; color: #0b2545;
-        }
-        .ta-field input::placeholder { color: #c3cad8; letter-spacing: 5px; font-weight: 400; }
-        .ta-slash { font-size: 28px; color: #9aa5b8; font-weight: 300; line-height: 1; user-select: none; }
-        .ta-bantuan { font-size: 12px; color: #6b7685; margin-top: 6px; }
-        .ta-bantuan strong { color: #1d4ed8; }
-        .ta-field.ta-tetap { background: #f3f5f9; border-color: #dcdfe6; cursor: not-allowed; padding: 10px 18px; }
-        .ta-field.ta-tetap:focus-within { border-color: #dcdfe6; box-shadow: none; }
-        .ta-teks { font-size: 22px; font-weight: 600; letter-spacing: 3px; color: #0b2545; user-select: none; }
-        .ta-ikon-kunci { font-size: 16px; color: #9aa5b8; }
-        .tgl-bantuan { font-size: 12px; color: #6b7685; margin-top: 4px; }
-        .rentang-info {
-            font-size: 12px; color: #1d4ed8; background: #eef4ff; border-radius: 8px;
-            padding: 8px 10px; margin-top: 10px; display: flex; gap: 6px; align-items: flex-start;
-        }
-        .btn-icon.terkunci, .btn-icon:disabled {
-            opacity: .35; cursor: not-allowed; pointer-events: none;
-        }
-        .aksi-wrap { display: inline-block; }
-
-        .tabel-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-        .tabel-scroll .data-table { min-width: 640px; }
-        .modal-box { max-width: 560px; width: calc(100% - 24px); max-height: 92vh; overflow-y: auto; }
-        .modal-box input[type="date"], .modal-box input[type="number"] { width: 100%; box-sizing: border-box; }
-        @media (max-width: 640px) {
-            .panel-header-row { flex-wrap: wrap; gap: 10px; }
-            .panel-header-row .btn-primary { width: 100%; justify-content: center; }
-            .ta-field input { width: 64px !important; font-size: 18px; letter-spacing: 3px; }
-            .ta-teks { font-size: 18px; letter-spacing: 2px; }
-            .modal-footer { flex-wrap: wrap; gap: 8px; }
-            .modal-footer button { flex: 1; }
-        }
-    </style>
 </head>
-<body>
+<body class="periode-page">
     <%
     function formatTgl(tglStr) {
         if (!tglStr) return '-';
@@ -193,11 +147,11 @@
                 <div class="rentang-info"><i class="bi bi-calendar-check"></i><span id="rentang_info_tambah"></span></div>
 
                 <label>Tanggal Mulai</label>
-                <input type="date" name="tanggal_mulai" id="tambah_tgl_mulai">
-                <p class="tgl-bantuan">Minimal hari ini, dan harus di dalam tahun ajaran.</p>
+                <input type="date" name="tanggal_mulai" id="tambah_tgl_mulai" required onchange="terapkanTambah()">
+                <p class="tgl-bantuan">Wajib diisi. Minimal hari ini, dan harus di dalam tahun ajaran.</p>
                 <label>Tanggal Selesai</label>
-                <input type="date" name="tanggal_selesai" id="tambah_tgl_selesai">
-                <p class="tgl-bantuan">Minimal 7 hari dari hari ini, dan harus di dalam tahun ajaran.</p>
+                <input type="date" name="tanggal_selesai" id="tambah_tgl_selesai" required>
+                <p class="tgl-bantuan">Wajib diisi. Minimal 7 hari setelah tanggal mulai, dan harus di dalam tahun ajaran.</p>
                 <p id="peringatan_tanggal_tambah" style="color:#e74c3c; font-size:12px; margin-top:4px; display:none;"></p>
                 <div class="modal-footer">
                     <button type="button" class="btn-secondary" onclick="document.getElementById('modalTambah').style.display='none'">Batal</button>
@@ -227,11 +181,11 @@
                 <div class="rentang-info"><i class="bi bi-calendar-check"></i><span id="rentang_info_edit"></span></div>
 
                 <label>Tanggal Mulai</label>
-                <input type="date" name="tanggal_mulai" id="edit_tgl_mulai">
-                <p class="tgl-bantuan">Jika diubah, minimal hari ini, dan harus di dalam tahun ajaran.</p>
+                <input type="date" name="tanggal_mulai" id="edit_tgl_mulai" required onchange="terapkanEdit()">
+                <p class="tgl-bantuan">Wajib diisi. Jika diubah, minimal hari ini, dan harus di dalam tahun ajaran.</p>
                 <label>Tanggal Selesai</label>
-                <input type="date" name="tanggal_selesai" id="edit_tgl_selesai">
-                <p class="tgl-bantuan">Jika diubah, minimal 7 hari dari hari ini, dan harus di dalam tahun ajaran.</p>
+                <input type="date" name="tanggal_selesai" id="edit_tgl_selesai" required>
+                <p class="tgl-bantuan">Wajib diisi. Minimal 7 hari setelah tanggal mulai, dan harus di dalam tahun ajaran.</p>
                 <p id="peringatan_tanggal_edit" style="color:#e74c3c; font-size:12px; margin-top:4px; display:none;"></p>
                 <div class="modal-footer">
                     <button type="button" class="btn-secondary" onclick="document.getElementById('modalEdit').style.display='none'">Batal</button>
@@ -286,29 +240,33 @@
 
     function validasiTanggal(mulai, selesai, mulaiLama, selesaiLama, tahunAjaran) {
         const today = getTodayStr();
-        const minSelesai = tambahHariStr(today, MIN_JARAK_HARI_SELESAI);
         const mulaiBerubah = (mulai || '') !== (mulaiLama || '');
-        const selesaiBerubah = (selesai || '') !== (selesaiLama || '');
         const r = rentangTahunAjaran(tahunAjaran);
+
+        if (!mulai) {
+            return 'Tanggal mulai wajib diisi.';
+        }
+        if (!selesai) {
+            return 'Tanggal selesai wajib diisi.';
+        }
 
         if (r) {
             const teksRentang = 'tahun ajaran ' + tahunAjaran + ' (' + formatTanggalIndo(r.min) + ' sampai ' + formatTanggalIndo(r.max) + ')';
-            if (mulai && (mulai < r.min || mulai > r.max)) {
+            if (mulai < r.min || mulai > r.max) {
                 return 'Tanggal mulai harus berada di dalam ' + teksRentang + '.';
             }
-            if (selesai && (selesai < r.min || selesai > r.max)) {
+            if (selesai < r.min || selesai > r.max) {
                 return 'Tanggal selesai harus berada di dalam ' + teksRentang + '.';
             }
         }
 
-        if (mulai && mulaiBerubah && mulai < today) {
+        if (mulaiBerubah && mulai < today) {
             return 'Tanggal mulai tidak boleh sebelum hari ini (' + formatTanggalIndo(today) + ').';
         }
-        if (selesai && selesaiBerubah && selesai < minSelesai) {
-            return 'Tanggal selesai minimal ' + MIN_JARAK_HARI_SELESAI + ' hari dari hari ini, yaitu ' + formatTanggalIndo(minSelesai) + ' atau setelahnya.';
-        }
-        if (mulai && selesai && selesai < mulai) {
-            return 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
+
+        const minSelesai = tambahHariStr(mulai, MIN_JARAK_HARI_SELESAI);
+        if (selesai < minSelesai) {
+            return 'Tanggal selesai minimal ' + MIN_JARAK_HARI_SELESAI + ' hari setelah tanggal mulai, yaitu ' + formatTanggalIndo(minSelesai) + ' atau setelahnya.';
         }
         return null;
     }
@@ -324,47 +282,54 @@
         }
     }
 
-    function terapkanBatas(mode, tahun, elMulai, elSelesai, elInfo) {
+    function terapkanBatas(mode, tahun, elMulai, elSelesai, elInfo, autoIsi) {
         const today = getTodayStr();
-        const minSelesaiHari = tambahHariStr(today, MIN_JARAK_HARI_SELESAI);
         const r = isTahunAjaranValid(tahun) ? rentangTahunAjaran(tahun) : null;
 
         let minMulai = r ? r.min : '';
-        let minSelesai = r ? r.min : '';
         const batasMaks = r ? r.max : '';
 
         if (mode === 'tambah') {
             minMulai = maksTgl(minMulai, today);
-            minSelesai = maksTgl(minSelesai, minSelesaiHari);
         }
 
         elMulai.min = minMulai;
         elMulai.max = batasMaks;
+
+        if (elMulai.value && ((elMulai.min && elMulai.value < elMulai.min) || (elMulai.max && elMulai.value > elMulai.max))) {
+            elMulai.value = '';
+        }
+
+        if (mode === 'tambah' && autoIsi && r && !elMulai.value && minMulai <= r.max) {
+            elMulai.value = minMulai;
+        }
+
+        // Tanggal selesai: minimal H+7 dari tanggal mulai yang dipilih.
+        // Kalau tanggal mulai belum dipilih, pakai batas terawal tanggal mulai sebagai acuan.
+        const acuanMulai = elMulai.value || minMulai || today;
+        const minSelesai = tambahHariStr(acuanMulai, MIN_JARAK_HARI_SELESAI);
+
         elSelesai.min = minSelesai;
         elSelesai.max = batasMaks;
 
-        [elMulai, elSelesai].forEach(function (el) {
-            if (!el.value) return;
-            if ((el.min && el.value < el.min) || (el.max && el.value > el.max)) el.value = '';
-        });
-
-        if (mode === 'tambah' && r && !elMulai.value && minMulai <= r.max) {
-            elMulai.value = minMulai;
+        if (elSelesai.value && ((elSelesai.min && elSelesai.value < elSelesai.min) || (elSelesai.max && elSelesai.value > elSelesai.max))) {
+            elSelesai.value = '';
         }
 
         if (elInfo) {
             elInfo.textContent = r
-                ? 'Tahun ajaran ' + tahun + ': tanggal hanya boleh dari ' + formatTanggalIndo(r.min) + ' sampai ' + formatTanggalIndo(r.max) + '. Batas pemilih tanggal menyesuaikan otomatis.'
+                ? 'Tahun ajaran ' + tahun + ': tanggal hanya boleh dari ' + formatTanggalIndo(r.min) + ' sampai ' + formatTanggalIndo(r.max) + '. Tanggal selesai minimal ' + MIN_JARAK_HARI_SELESAI + ' hari setelah tanggal mulai. Batas pemilih tanggal menyesuaikan otomatis.'
                 : 'Isi tahun ajaran dengan benar dulu, batas tanggal akan menyesuaikan otomatis.';
         }
     }
 
-    function terapkanTambah() {
+    function terapkanTambah(autoIsi) {
         terapkanBatas('tambah',
             document.getElementById('tahun_ajaran_tambah').value,
             document.getElementById('tambah_tgl_mulai'),
             document.getElementById('tambah_tgl_selesai'),
-            document.getElementById('rentang_info_tambah'));
+            document.getElementById('rentang_info_tambah'),
+            autoIsi === true);
     }
 
     function terapkanEdit() {
@@ -372,7 +337,8 @@
             document.getElementById('edit_tahun_ajaran').value,
             document.getElementById('edit_tgl_mulai'),
             document.getElementById('edit_tgl_selesai'),
-            document.getElementById('rentang_info_edit'));
+            document.getElementById('rentang_info_edit'),
+            false);
     }
 
     function bukaModalTambah() {
@@ -382,7 +348,7 @@
         document.getElementById('ta_label_tambah').textContent = TAHUN_SEKARANG;
         tampilPeringatan('peringatan_tahun_tambah', null);
         tampilPeringatan('peringatan_tanggal_tambah', null);
-        terapkanTambah();
+        terapkanTambah(true);
 
         document.getElementById('modalTambah').style.display = 'flex';
     }
