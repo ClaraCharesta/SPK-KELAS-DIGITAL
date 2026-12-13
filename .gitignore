@@ -5,6 +5,12 @@
 
 # Dependencies
 node_modules/
+.staging/
+backup_fungsi/
+backup_perbaikan/
+uploads/
+temp_uploads/
+public/img/profile/*
 
 # Logs
 npm-debug.log*
@@ -14,14 +20,3 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 desktop.ini
-
-echo.>> .gitignore
-echo node_modules/>> .gitignore
-echo .env>> .gitignore
-echo uploads/>> .gitignore
-echo backup_perbaikan/>> .gitignore
-echo *.ps1>> .gitignore
-echo hasil-cek.txt>> .gitignorebackup_perbaikan/
-backup_perbaikan/
-backup_fungsi/
-backup_fungsi/

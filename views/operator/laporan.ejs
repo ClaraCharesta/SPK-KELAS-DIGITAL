@@ -3,15 +3,11 @@
 <head>
     <title>Laporan</title>
     <%- include('../partials/head') %>
-    <style>
-        .table-scroll { max-height:560px; overflow:auto; border:1px solid #e5e5e5; border-radius:8px; }
-        .table-scroll .data-table { margin:0; }
-        .table-scroll thead th { position:sticky; top:0; background:#fff; z-index:2; box-shadow:0 1px 0 #e5e5e5; }
-    </style>
+    <link rel="stylesheet" href="/css/view-operator-laporan.css">
+
 </head>
 <body>
     <%
-        // Operator memakai route /operator, role lain mengikuti nilai role-nya.
         const prefix = (user.role === 'operator') ? 'operator' : user.role;
     %>
     <div class="app-layout">
@@ -28,7 +24,7 @@
 
                     <div class="panel laporan-panel">
                         <div class="panel-header">
-                            <div class="stat-icon icon-blue" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-file-earmark-text-fill"></i></div>
+                            <div class="stat-icon icon-blue u-style-fef8f8f8f0"><i class="bi bi-file-earmark-text-fill"></i></div>
                             <div>
                                 <h3>Laporan Hasil Penempatan Kelas Digital</h3>
                                 <p class="stat-desc">Tahun Ajaran <%= periode.tahun_ajaran %> — <%= hasilRanking.length %> siswa</p>
@@ -39,7 +35,7 @@
 
                     <div class="panel">
                         <div class="panel-header">
-                            <div class="stat-icon icon-orange" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-sliders"></i></div>
+                            <div class="stat-icon icon-orange u-style-fef8f8f8f0"><i class="bi bi-sliders"></i></div>
                             <h3>Bobot Kriteria</h3>
                         </div>
                         <table class="data-table">
@@ -54,7 +50,7 @@
 
                     <div class="panel">
                         <div class="panel-header">
-                            <div class="stat-icon icon-purple" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-trophy-fill"></i></div>
+                            <div class="stat-icon icon-purple u-style-fef8f8f8f0"><i class="bi bi-trophy-fill"></i></div>
                             <h3>Hasil Perangkingan Siswa</h3>
                         </div>
                         <div class="status-legend">
@@ -83,15 +79,15 @@
 
                 <% } else { %>
 
-                    <div class="panel" style="text-align:center; padding:60px 20px;">
-                        <div class="stat-icon icon-orange" style="width:60px;height:60px;font-size:28px;margin:0 auto 20px;">
+                    <div class="panel u-style-4b82ab5a75">
+                        <div class="stat-icon icon-orange u-style-e12663102b">
                             <i class="bi bi-bar-chart-line"></i>
                         </div>
                         <h3>Belum Ada Hasil Perangkingan</h3>
-                        <p style="color:#888; margin:10px 0 20px;">
+                        <p class="u-style-abed2b30b0">
                             Laporan akan tersedia setelah proses perhitungan WASPAS dijalankan untuk periode ini.
                         </p>
-                        <a href="/<%= prefix %>/waspas" class="btn-primary" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                        <a href="/<%= prefix %>/waspas" class="btn-primary u-style-c377bde1f7">
                             <i class="bi bi-calculator-fill"></i> Lakukan Perhitungan WASPAS
                         </a>
                     </div>

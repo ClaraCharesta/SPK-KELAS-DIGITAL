@@ -12,7 +12,6 @@ const formatTanggal = (nilai) => {
     });
 };
 
-// Siswa yang login. Status akun selalu diperiksa ulang dari database.
 const isSiswa = async (req, res, next) => {
     try {
         const sesi = req.session && req.session.siswa;
@@ -31,7 +30,6 @@ const isSiswa = async (req, res, next) => {
 
         req.akunSiswa = akun;
 
-        // Jangan kirim hash password ke view.
         const { password, ...aman } = akun;
         res.locals.siswa = aman;
         res.locals.formatTanggal = formatTanggal;
@@ -43,7 +41,6 @@ const isSiswa = async (req, res, next) => {
     }
 };
 
-// Akun nonaktif hanya boleh membuka halaman yang diizinkan.
 const SISWA_NONAKTIF_BEBAS = [
     '/siswa/tahap-3'
 ];
@@ -63,8 +60,6 @@ const kunciJikaSudahMengisi = (req, res, next) => {
     next();
 };
 
-// Password wajib diganti sebelum pengisian,
-// kecuali akun sudah nonaktif.
 const wajibGantiPasswordSiswa = (req, res, next) => {
     const akun = req.akunSiswa;
 

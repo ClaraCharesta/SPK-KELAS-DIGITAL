@@ -30,7 +30,7 @@
                 <div class="panel">
                     <div class="panel-header-row">
                         <div class="panel-header">
-                            <div class="stat-icon icon-blue" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-calendar-range"></i></div>
+                            <div class="stat-icon icon-blue u-style-fef8f8f8f0"><i class="bi bi-calendar-range"></i></div>
                             <h3>Daftar Periode Seleksi</h3>
                         </div>
                         <button class="btn-primary" onclick="bukaModalTambah()">
@@ -91,7 +91,7 @@
                                         %>
 
                                         <% if (!alasanEdit) { %>
-                                            <button class="btn-icon" title="Edit Periode" onclick='bukaModalEdit(<%- JSON.stringify(p) %>)'>
+                                            <button class="btn-icon js-edit-periode" title="Edit Periode" data-periode="<%= JSON.stringify({ id_periode: p.id_periode, kuota_kelas_digital: p.kuota_kelas_digital, tahun_ajaran: p.tahun_ajaran, tgl_mulai_str: p.tgl_mulai_str, tgl_selesai_str: p.tgl_selesai_str }) %>">
                                                 <i class="bi bi-pencil-square"></i>
                                             </button>
                                         <% } else { %>
@@ -101,7 +101,7 @@
                                         <% } %>
 
                                         <% if (!alasanHapus) { %>
-                                            <form action="/admin/periode/delete/<%= p.id_periode %>" method="POST" onsubmit="return confirmDelete(this, 'PERHATIAN: Menghapus periode ini akan menghapus SELURUH data terkait (siswa, nilai, kriteria, bobot FUCOM, dan hasil perankingan) secara permanen. Tindakan ini tidak dapat dibatalkan. Lanjutkan?');">
+                                            <form action="/admin/periode/delete/<%= p.id_periode %>" method="POST" onsubmit="return confirmDelete(this, 'PERHATIAN: Menghapus periode ini akan menghapus SELURUH data terkait (siswa, nilai, kriteria, bobot FUCOM, dan hasil perankingan) secara permanen. Tindakan ini tidak dapat dibatalkan. Lanjutkan?');"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                                 <button type="submit" class="btn-icon btn-icon-danger" title="Hapus"><i class="bi bi-trash-fill"></i></button>
                                             </form>
                                         <% } else { %>
@@ -126,8 +126,8 @@
                 <h3><i class="bi bi-calendar-plus-fill"></i> Buka Periode Seleksi Baru</h3>
                 <button class="modal-close" onclick="document.getElementById('modalTambah').style.display='none'">&times;</button>
             </div>
-            <form action="/admin/periode/create" method="POST" onsubmit="return handleTambahSubmit(this)">
-                <p style="font-size:13px; color:#e67e22; margin-bottom:15px; background:#fdf1de; padding:10px; border-radius:8px;">
+            <form action="/admin/periode/create" method="POST" onsubmit="return handleTambahSubmit(this)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <p class="u-style-57aef59022">
                     <i class="bi bi-info-circle-fill"></i> Membuat periode baru akan otomatis menutup periode yang sedang aktif dan menonaktifkan akun siswa pada periode tersebut.
                 </p>
                 <label>Tahun Ajaran</label>
@@ -140,7 +140,7 @@
                 <% if (terakhirTahun) { %>
                     <p class="ta-bantuan">Periode terakhir: <strong><%= terakhirTahun %></strong>.</p>
                 <% } %>
-                <p id="peringatan_tahun_tambah" style="color:#e74c3c; font-size:12px; margin-top:4px; display:none;"></p>
+                <p id="peringatan_tahun_tambah" class="u-style-f5e902607f"></p>
                 <label>Kuota Kelas Digital (Minimal 30)</label>
                 <input type="number" name="kuota_kelas_digital" min="30" required placeholder="Minimal 30">
 
@@ -152,7 +152,7 @@
                 <label>Tanggal Selesai</label>
                 <input type="date" name="tanggal_selesai" id="tambah_tgl_selesai" required>
                 <p class="tgl-bantuan">Wajib diisi. Minimal 7 hari setelah tanggal mulai, dan harus di dalam tahun ajaran.</p>
-                <p id="peringatan_tanggal_tambah" style="color:#e74c3c; font-size:12px; margin-top:4px; display:none;"></p>
+                <p id="peringatan_tanggal_tambah" class="u-style-f5e902607f"></p>
                 <div class="modal-footer">
                     <button type="button" class="btn-secondary" onclick="document.getElementById('modalTambah').style.display='none'">Batal</button>
                     <button type="submit" class="btn-primary">Buka Periode</button>
@@ -166,7 +166,7 @@
                 <h3><i class="bi bi-pencil-square"></i> Edit Periode Seleksi</h3>
                 <button class="modal-close" onclick="document.getElementById('modalEdit').style.display='none'">&times;</button>
             </div>
-            <form action="/admin/periode/update" method="POST" onsubmit="return handleEditSubmit(this)">
+            <form action="/admin/periode/update" method="POST" onsubmit="return handleEditSubmit(this)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <input type="hidden" name="id_periode" id="edit_id_periode">
                 <label>Tahun Ajaran</label>
                 <input type="hidden" name="tahun_ajaran" id="edit_tahun_ajaran">
@@ -186,7 +186,7 @@
                 <label>Tanggal Selesai</label>
                 <input type="date" name="tanggal_selesai" id="edit_tgl_selesai" required>
                 <p class="tgl-bantuan">Wajib diisi. Minimal 7 hari setelah tanggal mulai, dan harus di dalam tahun ajaran.</p>
-                <p id="peringatan_tanggal_edit" style="color:#e74c3c; font-size:12px; margin-top:4px; display:none;"></p>
+                <p id="peringatan_tanggal_edit" class="u-style-f5e902607f"></p>
                 <div class="modal-footer">
                     <button type="button" class="btn-secondary" onclick="document.getElementById('modalEdit').style.display='none'">Batal</button>
                     <button type="submit" class="btn-primary">Simpan Perubahan</button>
@@ -195,9 +195,9 @@
         </div>
     </div>
  <script>
-    const TAHUN_SARAN = <%- JSON.stringify(saranTahun) %>;
-    const TAHUN_TERAKHIR = <%- JSON.stringify(terakhirTahun) %>;
-    const TAHUN_SEKARANG = <%- JSON.stringify(sekarangTahun) %>;
+    const TAHUN_SARAN = <%- safeJson(saranTahun) %>;
+    const TAHUN_TERAKHIR = <%- safeJson(terakhirTahun) %>;
+    const TAHUN_SEKARANG = <%- safeJson(sekarangTahun) %>;
 
     const MIN_JARAK_HARI_SELESAI = 7;
 
@@ -304,8 +304,6 @@
             elMulai.value = minMulai;
         }
 
-        // Tanggal selesai: minimal H+7 dari tanggal mulai yang dipilih.
-        // Kalau tanggal mulai belum dipilih, pakai batas terawal tanggal mulai sebagai acuan.
         const acuanMulai = elMulai.value || minMulai || today;
         const minSelesai = tambahHariStr(acuanMulai, MIN_JARAK_HARI_SELESAI);
 
@@ -369,6 +367,12 @@
 
         document.getElementById('modalEdit').style.display = 'flex';
     }
+
+    document.querySelectorAll('.js-edit-periode').forEach(function (button) {
+        button.addEventListener('click', function () {
+            bukaModalEdit(JSON.parse(button.dataset.periode));
+        });
+    });
 
     const REGEX_TAHUN_AJARAN = /^\d{4}\/\d{4}$/;
 

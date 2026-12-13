@@ -3,15 +3,14 @@ const fs = require('fs');
 const path = require('path');
 
 const LOGO_PATH = path.join(__dirname, '..', 'public', 'img', 'logo-sman12.png');
-// Sesuaikan path di atas sesuai lokasi file generator ini terhadap folder /public.
 
-const PAGE_WIDTH = 595.28;   // A4 portrait (pt)
+const PAGE_WIDTH = 595.28;
 const PAGE_HEIGHT = 841.89;
 const MARGIN = 40;
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2;
-const BOTTOM_LIMIT = PAGE_HEIGHT - 52; // sisakan ruang untuk footer
+const BOTTOM_LIMIT = PAGE_HEIGHT - 52;
 
-const L_WIDTH = 841.89;      // A4 landscape (pt)
+const L_WIDTH = 841.89;
 const L_HEIGHT = 595.28;
 const L_CONTENT_WIDTH = L_WIDTH - MARGIN * 2;
 const L_BOTTOM_LIMIT = L_HEIGHT - 52;
@@ -26,8 +25,6 @@ const SEKOLAH_INFO = {
     provinsi: 'Sumatera Barat'
 };
 
-// Hitam putih tanpa isi warna (hemat tinta): hanya teks dan garis.
-// Satu-satunya warna: garis pembatas merah antara siswa masuk dan tidak masuk.
 const COLORS = {
     ink: '#000000',
     text: '#000000',
@@ -37,24 +34,14 @@ const COLORS = {
     red: '#d00000'
 };
 
-// Status di database yang dianggap MASUK kelas digital. Selain ini dianggap TIDAK masuk.
 const STATUS_MASUK = ['diterima', 'lulus', 'diusulkan'];
 
 function isMasuk(status) {
     return STATUS_MASUK.includes(String(status || '').toLowerCase().trim());
 }
 
-// Nilai status_penyelesaian (tabel periode) yang dianggap SUDAH FINAL.
-// Nilai lain (misal 'belum_selesai') dianggap DRAFT.
 const STATUS_PENYELESAIAN_FINAL = ['selesai', 'sudah_selesai', 'final', 'difinalisasi'];
 
-/**
- * Menentukan apakah hasil seleksi sudah FINAL.
- * Memakai kolom periode.status_penyelesaian:
- *   - 'selesai' (dan variannya di atas) -> FINAL
- *   - 'belum_selesai' / nilai lain      -> DRAFT
- * Jika kolom tidak ada sama sekali, dianggap FINAL (perilaku lama).
- */
 function isLaporanFinal(periode) {
     if (!periode || periode.status_penyelesaian === undefined || periode.status_penyelesaian === null) {
         return true;
@@ -70,10 +57,6 @@ const STATUS_LABEL = {
 
 const CELL_PAD_X = 6;
 
-/**
- * Kop surat: logo kiri, identitas di tengah, garis ganda tebal-tipis.
- * Dipanggil di SETIAP halaman. Mengembalikan posisi Y tepat di bawah garis ganda.
- */
 function drawKop(doc, pageW) {
     const contentW = pageW - MARGIN * 2;
     const top = MARGIN;
@@ -83,7 +66,6 @@ function drawKop(doc, pageW) {
         try {
             doc.image(LOGO_PATH, MARGIN, top + 2, { width: logoSize, height: logoSize });
         } catch (err) {
-            // lanjut tanpa logo kalau gagal dimuat
         }
     }
 
@@ -102,7 +84,6 @@ function drawKop(doc, pageW) {
 
     const lineY = Math.max(doc.y + 6, top + logoSize + 6);
 
-    // Garis ganda tebal-tipis khas kop surat
     doc.moveTo(MARGIN, lineY).lineTo(pageW - MARGIN, lineY)
         .lineWidth(1.8).strokeColor(COLORS.line).stroke();
     doc.moveTo(MARGIN, lineY + 3).lineTo(pageW - MARGIN, lineY + 3)
@@ -111,10 +92,6 @@ function drawKop(doc, pageW) {
     return lineY + 3;
 }
 
-/**
- * Halaman pertama: kop surat + judul dokumen.
- * Mengembalikan posisi Y untuk konten berikutnya.
- */
 function drawLetterhead(doc, pageW, judul, subJudul) {
     const contentW = pageW - MARGIN * 2;
 
@@ -133,17 +110,10 @@ function drawLetterhead(doc, pageW, judul, subJudul) {
     return y + 14;
 }
 
-/**
- * Halaman lanjutan: kop surat penuh (tanpa judul).
- * Mengembalikan posisi Y untuk konten berikutnya.
- */
 function drawKopLanjutan(doc, pageW) {
     return drawKop(doc, pageW) + 14;
 }
 
-/**
- * Footer semua halaman: garis tipis, keterangan dokumen, nomor halaman.
- */
 function drawFooters(doc, teksKiri) {
     const range = doc.bufferedPageRange();
 
@@ -166,9 +136,6 @@ function drawFooters(doc, teksKiri) {
     }
 }
 
-/**
- * Tinggi satu baris tabel, mengikuti teks yang membungkus di sel paling tinggi.
- */
 function measureRow(doc, cells, bounds, opts) {
     const o = opts || {};
     const fontSize = o.fontSize || 8.5;
@@ -185,11 +152,6 @@ function measureRow(doc, cells, bounds, opts) {
     return Math.max(o.minH || 18, maxH + 8);
 }
 
-/**
- * Menggambar satu baris tabel dengan kotak penuh:
- * garis atas (hanya pada header, baris lain memakai garis bawah baris sebelumnya),
- * garis bawah, dan garis vertikal pada setiap batas kolom.
- */
 function drawRow(doc, y, h, bounds, cells, aligns, opts) {
     const o = opts || {};
     const fontSize = o.fontSize || 8.5;
@@ -221,9 +183,6 @@ function drawRow(doc, y, h, bounds, cells, aligns, opts) {
     });
 }
 
-/**
- * Garis pembatas merah melintang penuh lebar tabel.
- */
 function drawGarisMerah(doc, y, bounds) {
     doc.lineWidth(1.6).strokeColor(COLORS.red)
         .moveTo(bounds[0], y).lineTo(bounds[bounds.length - 1], y).stroke();
@@ -245,14 +204,6 @@ function formatAngka(nilai, digit) {
     return Number.isFinite(n) ? n.toFixed(digit) : '-';
 }
 
-/**
- * data = { periode, hasilRanking, bobotKriteria, kepsek }
- * kepsek = { nama, nip } -> Kepala Sekolah yang AKTIF (ambil dari userModel.getKepsekAktif()).
- * Jika kepsek tidak ada, bagian tanda tangan tetap tercetak dengan garis kosong seperti sebelumnya.
- *
- * Jika periode.status_penyelesaian belum 'selesai', judul menjadi
- * "DRAFT LAPORAN HASIL PENEMPATAN SISWA KELAS DIGITAL".
- */
 function generateLaporanPDF(res, data) {
     const { periode, hasilRanking, bobotKriteria, kepsek } = data;
 
@@ -271,7 +222,6 @@ function generateLaporanPDF(res, data) {
     const siswaMasuk = hasilRanking.filter((h) => isMasuk(h.status_penerimaan));
     const siswaTidakMasuk = hasilRanking.filter((h) => !isMasuk(h.status_penerimaan));
 
-    // Judul berubah jadi DRAFT (tetap bold) kalau periode belum diselesaikan/difinalisasi
     const laporanFinal = isLaporanFinal(periode);
     const judulLaporan = laporanFinal
         ? 'LAPORAN HASIL PENEMPATAN SISWA KELAS DIGITAL'
@@ -289,12 +239,6 @@ function generateLaporanPDF(res, data) {
         y = drawKopLanjutan(doc, PAGE_WIDTH);
     }
 
-    /**
-     * Tabel generik berkotak penuh dengan header berulang di tiap halaman.
-     * rows = [{ cells, bold, bounds?, aligns?, garisMerah? }]
-     * bounds/aligns pada baris bersifat opsional (untuk sel yang digabung).
-     * garisMerah = true -> gambar garis merah di batas atas baris ini.
-     */
     function drawTable(headerCells, rows, bounds, aligns, teksKosong) {
         const hHeader = measureRow(doc, headerCells, bounds, { header: true, minH: 22 });
 
@@ -326,7 +270,6 @@ function generateLaporanPDF(res, data) {
 
             drawRow(doc, y, h, rb, r.cells, ra, { bold: r.bold });
 
-            // Garis merah pembatas (dilewati jika batas jatuh tepat di pergantian halaman)
             if (r.garisMerah && !barisPertamaDiHalaman) {
                 drawGarisMerah(doc, y, bounds);
             }
@@ -335,7 +278,6 @@ function generateLaporanPDF(res, data) {
         });
     }
 
-    // ===== Ringkasan satu baris =====
     doc.fillColor(COLORS.text).font('Helvetica').fontSize(9)
         .text(
             `Kuota: ${periode.kuota_kelas_digital} siswa   |   Total siswa: ${hasilRanking.length}   |   ` +
@@ -344,7 +286,6 @@ function generateLaporanPDF(res, data) {
         );
     y = doc.y + 18;
 
-    // ===== BOBOT KRITERIA =====
     if (needsNewPage(y, 90)) halamanBaru();
     y = drawSectionTitle(doc, y, 'Bobot Kriteria (FUCOM)');
 
@@ -360,7 +301,6 @@ function generateLaporanPDF(res, data) {
     });
 
     if (barisBobot.length > 0) {
-        // Baris total: dua kolom pertama digabung, teks rata kanan
         barisBobot.push({
             cells: ['Total', `${(totalBobot * 100).toFixed(2)}%`],
             bounds: [bobotBounds[0], bobotBounds[2], bobotBounds[3]],
@@ -372,7 +312,6 @@ function generateLaporanPDF(res, data) {
     drawTable(['No', 'Kriteria', 'Bobot'], barisBobot, bobotBounds, ['center', 'left', 'center'], 'Belum ada bobot kriteria.');
     y += 22;
 
-    // ===== HASIL PERANGKINGAN =====
     const rankBounds = [
         MARGIN,
         MARGIN + 40,
@@ -396,7 +335,6 @@ function generateLaporanPDF(res, data) {
                 formatAngka(h.nilai_akhir_q, 4),
                 masuk ? STATUS_LABEL.masuk : STATUS_LABEL.tidak
             ],
-            // Garis merah tepat di batas siswa masuk -> tidak masuk
             garisMerah: i > 0 && sebelumnyaMasuk && !masuk
         };
     });
@@ -407,13 +345,11 @@ function generateLaporanPDF(res, data) {
 
     y += 30;
 
-    // ===== TANDA TANGAN =====
     if (needsNewPage(y, 130)) halamanBaru();
 
     const sigW = 190;
     const sigX = PAGE_WIDTH - MARGIN - sigW;
 
-    // Identitas Kepala Sekolah AKTIF (diambil dari akun user dengan role kepsek)
     const namaKepsek = kepsek && kepsek.nama ? String(kepsek.nama).trim() : '';
     const nipKepsek = kepsek && kepsek.nip ? String(kepsek.nip).trim() : '';
 
@@ -439,14 +375,12 @@ function generateLaporanPDF(res, data) {
         doc.font('Helvetica').fontSize(9).fillColor(COLORS.text)
             .text(`NIP. ${nipKepsek || '-'}`, sigX, y, { width: sigW, align: 'center', lineBreak: false });
     } else {
-        // Tidak ada kepsek aktif: tetap tampilkan garis kosong seperti semula
         doc.moveTo(sigX + 15, y).lineTo(sigX + sigW - 15, y).lineWidth(0.6).strokeColor(COLORS.line).stroke();
         y += 5;
         doc.font('Helvetica').fontSize(9)
             .text('NIP. ', sigX + 15, y, { width: sigW - 30, align: 'left', lineBreak: false });
     }
 
-    // ===== FOOTER SEMUA HALAMAN =====
     drawFooters(
         doc,
         `Laporan Penempatan Siswa Kelas Digital  |  ${SEKOLAH_INFO.nama}  |  TA ${periode.tahun_ajaran}`
@@ -477,7 +411,6 @@ function generateNilaiSiswaPDF(res, data) {
         .text(`Jumlah siswa: ${siswaList.length}`, MARGIN, y, { width: L_CONTENT_WIDTH, lineBreak: false });
     y += 18;
 
-    // Kolom: No | NISN | Nama | kriteria...
     const lebarNo = 30;
     const lebarNisn = 75;
     const lebarNama = 170;
@@ -490,7 +423,7 @@ function generateNilaiSiswaPDF(res, data) {
     kriteriaList.forEach((_, i) => {
         bounds.push(bounds[3] + lebarKriteria * (i + 1));
     });
-    bounds[bounds.length - 1] = L_WIDTH - MARGIN; // hindari selisih pembulatan
+    bounds[bounds.length - 1] = L_WIDTH - MARGIN;
 
     const aligns = ['center', 'left', 'left'].concat(kriteriaList.map(() => 'center'));
     const headerCells = ['No', 'NISN', 'Nama Siswa'].concat(kriteriaList.map((k) => String(k.nama_kriteria)));

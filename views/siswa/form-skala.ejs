@@ -22,7 +22,7 @@
             <div class="s-alert s-alert-danger"><i class="bi bi-exclamation-circle-fill"></i> <%= error %></div>
         <% } %>
 
-        <form action="/siswa/form" method="POST" id="formMinat">
+        <form action="/siswa/form" method="POST" id="formMinat"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
             <% pertanyaan.forEach(function (p, idx) {
                 const nilaiLama = Number(jawaban[p.nama_kriteria]);
@@ -60,20 +60,17 @@
 
     <script>
         (function () {
-            // Tidak ada jalan kembali: tombol back browser dikunci agar siswa tetap di form ini.
             try {
                 history.pushState(null, '', window.location.href);
                 window.addEventListener('popstate', function () {
                     history.pushState(null, '', window.location.href);
                 });
-            } catch (e) { /* abaikan */ }
+            } catch (e) {}
 
-            // Jika halaman dipulihkan dari cache browser (back/forward), muat ulang dari server.
             window.addEventListener('pageshow', function (e) {
                 if (e.persisted) window.location.reload();
             });
 
-            // Cegah klik ganda saat menyimpan.
             var form = document.getElementById('formMinat');
             var btn = document.getElementById('btnSimpanJawaban');
             if (form && btn) {

@@ -1,8 +1,6 @@
 const crypto = require('crypto');
 
-// Menyimpan data kartu akun (termasuk password plaintext) HANYA di memori server,
-// sementara waktu, dan hanya bisa diambil SATU kali oleh pengguna yang membuatnya.
-const TTL_MS = 15 * 60 * 1000; // 15 menit
+const TTL_MS = 15 * 60 * 1000;
 const store = new Map();
 
 function bersihkan() {
@@ -21,7 +19,6 @@ function simpan(userId, items) {
     return token;
 }
 
-// Mengembalikan items lalu menghapusnya (sekali pakai). null jika tidak valid.
 function ambilSekali(token, userId) {
     const entri = store.get(token);
     if (!entri) return null;

@@ -9,8 +9,6 @@ const pengingatService = require('./services/pengingatService');
 
         await pengingatModel.buatTabelJikaBelum();
 
-        // Kalau dijalankan dengan "--reset", catatan pengiriman hari ini dihapus
-        // supaya email bisa dikirim ulang (khusus untuk tes).
         if (process.argv.includes('--reset')) {
             const dihapus = await pengingatModel.hapusKlaimHariIni();
             console.log(`Catatan pengiriman hari ini dihapus: ${dihapus} baris.`);

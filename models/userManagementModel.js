@@ -2,7 +2,6 @@ const db = require('../config/database');
 const bcrypt = require('bcrypt');
 
 const userManagementModel = {
-    // Hanya tampilkan akun yang masih aktif (status_aktif = TRUE)
     async getAllUsers() {
         const [rows] = await db.query(
             "SELECT id_user, nama, username, email, nip, role, status_aktif, created_at FROM users WHERE role IN ('operator','kepsek') AND status_aktif = TRUE ORDER BY created_at DESC"
@@ -15,9 +14,6 @@ const userManagementModel = {
         return rows[0];
     },
 
-    // Kepala Sekolah yang sedang AKTIF. Kepsek hanya boleh 1 yang aktif.
-    // excludeId (opsional) dipakai untuk mengabaikan akun tertentu (mis. akun yang sedang diedit).
-    // Return { id_user, nama, username } atau undefined jika tidak ada kepsek aktif.
     async getKepsekAktif(excludeId = null) {
         let query = "SELECT id_user, nama, username FROM users WHERE role = 'kepsek' AND status_aktif = TRUE";
         const params = [];
@@ -33,7 +29,6 @@ const userManagementModel = {
         return rows[0];
     },
 
-    // Hanya cek username yang MASIH AKTIF. Username milik akun nonaktif dianggap "bebas dipakai lagi".
     async checkUsernameExists(username) {
         const [rows] = await db.query(
             'SELECT id_user FROM users WHERE username = ? AND status_aktif = TRUE',
@@ -42,7 +37,6 @@ const userManagementModel = {
         return rows.length > 0;
     },
 
-    // Hanya cek email yang MASIH AKTIF. Email milik akun nonaktif dianggap "bebas dipakai lagi".
     async checkEmailExists(email, excludeId = null) {
         let query = 'SELECT id_user FROM users WHERE email = ? AND status_aktif = TRUE';
         const params = [email];
@@ -56,7 +50,6 @@ const userManagementModel = {
         return rows.length > 0;
     },
 
-    // Hanya cek NIP yang MASIH AKTIF (sama seperti email/username). NIP kosong tidak dicek.
     async checkNipExists(nip, excludeId = null) {
         if (!nip) return false;
 
@@ -72,8 +65,6 @@ const userManagementModel = {
         return rows.length > 0;
     },
 
-    // Cari akun NONAKTIF berdasarkan username saja (dipisah dari email supaya bisa dideteksi
-    // kalau username dan email ternyata cocok ke DUA akun lama yang berbeda).
     async findInactiveByUsername(username) {
         const [rows] = await db.query(
             'SELECT * FROM users WHERE username = ? AND status_aktif = FALSE LIMIT 1',
@@ -82,7 +73,6 @@ const userManagementModel = {
         return rows[0];
     },
 
-    // Cari akun NONAKTIF berdasarkan email saja.
     async findInactiveByEmail(email) {
         const [rows] = await db.query(
             'SELECT * FROM users WHERE email = ? AND status_aktif = FALSE LIMIT 1',
@@ -91,7 +81,6 @@ const userManagementModel = {
         return rows[0];
     },
 
-    // nip = null untuk role selain kepsek yang tidak mengisi NIP.
     async createUser(nama, username, email, password, role, nip = null) {
         const hashedPassword = await bcrypt.hash(password, 10);
         const [result] = await db.query(
@@ -101,8 +90,6 @@ const userManagementModel = {
         return result.insertId;
     },
 
-    // BARU: reaktivasi akun lama yang nonaktif -> ditimpa dengan data baru + status_aktif jadi TRUE.
-    // Row lama TETAP dipakai (id_user sama), jadi log_aktivitas lama akun ini tetap nyambung.
     async reactivateUser(id_user, nama, username, email, password, role, nip = null) {
         const hashedPassword = await bcrypt.hash(password, 10);
         try {
@@ -134,8 +121,6 @@ const userManagementModel = {
         await db.query('UPDATE users SET status_aktif = NOT status_aktif WHERE id_user = ?', [id_user]);
     },
 
-    // Soft delete: akun tidak dihapus dari database, hanya ditandai nonaktif.
-    // Log aktivitas tetap aman karena row users tidak pernah dihapus.
     async deleteUser(id_user) {
         const [result] = await db.query(
             'UPDATE users SET status_aktif = FALSE WHERE id_user = ?',

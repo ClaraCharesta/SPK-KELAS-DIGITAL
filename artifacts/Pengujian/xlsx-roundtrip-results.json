@@ -1,0 +1,9 @@
+﻿{
+  "package": "xlsx",
+  "version": "0.20.3",
+  "source": "official SheetJS CDN tarball",
+  "cases": [
+    { "format": "xlsx", "result": "PASS", "preservedNisnAsText": true, "name": "Uji Sintetis", "score": 91.5 },
+    { "format": "xls", "result": "PASS", "preservedNisnAsText": true, "name": "Uji Sintetis", "score": 91.5 }
+  ]
+}

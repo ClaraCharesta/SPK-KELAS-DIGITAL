@@ -20,10 +20,8 @@ const akunSiswaModel = require('../models/akunSiswaModel');
         for (const k of kartuList) {
             if (!k.password_awal) {
                 if (Number(k.wajib_ganti_password) === 0) {
-                    // Wajar: siswa sudah mengganti password, password awal sengaja dihapus.
                     sudahGanti++;
                 } else {
-                    // Bermasalah: belum ganti password tapi password awal tidak terbaca.
                     gagalDekripsi++;
                     console.log('GAGAL DEKRIPSI (belum ganti password):', k.nama, k.nisn);
                 }

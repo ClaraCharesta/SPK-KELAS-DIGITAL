@@ -3,52 +3,18 @@
 <head>
     <title>Perhitungan FUCOM</title>
     <%- include('../partials/head') %>
-    <link rel="stylesheet" href="/css/fucom.css">
-    <%# Semua style halaman ini ada di /css/layout.css. Jika partials/head belum memuat layout.css, aktifkan baris di bawah. %>
-    <%# <link rel="stylesheet" href="/css/layout.css"> %>
-    <style>
-        /* Nama responden otomatis dari profil (hanya baca) */
-        .nama-otomatis-box {
-            display: flex; align-items: center; gap: 10px; background: #f4f7fb; border: 1.5px solid #dcdfe6;
-            border-radius: 10px; padding: 10px 14px; color: #0b2545; font-weight: 600; font-size: 15px;
-        }
-        .nama-otomatis-box i { color: #1d4ed8; }
-        .nama-otomatis-box .kunci { margin-left: auto; color: #9aa5b8; font-size: 13px; }
-        .nama-otomatis-catatan { font-size: 12px; color: #6b7685; margin-top: 6px; }
+    <link rel="stylesheet" href="/css/view-operator-fucom.css">
 
-        /* Kolom isian nilai perbandingan (polos: hanya ketik angka) */
-        .input-nilai-fucom {
-            width: 140px; padding: 9px 12px; border: 1.5px solid #dcdfe6; border-radius: 8px;
-            font-size: 15px; font-family: inherit; outline: none; background: #fff;
-        }
-        .input-nilai-fucom:focus { border-color: #1d4ed8; box-shadow: 0 0 0 3px rgba(29, 78, 216, .12); }
-        .input-nilai-fucom.tidak-valid { border-color: #e74c3c; }
-
-        /* Responsif tambahan */
-        .tabel-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-        @media (max-width: 640px) {
-            .panel-header-row { flex-wrap: wrap; gap: 10px; }
-            .panel-header-row .btn-primary { width: 100%; justify-content: center; }
-            .banner-inkonsisten { flex-direction: column; align-items: stretch; gap: 10px; }
-            .banner-inkonsisten .aksi { display: flex; gap: 8px; flex-wrap: wrap; }
-            .banner-inkonsisten .aksi button { flex: 1; }
-            .modal-footer { flex-wrap: wrap; gap: 8px; }
-        }
-    </style>
 </head>
 <body>
 <%
-    const aman = function (obj) { return JSON.stringify(obj).replace(/</g, '\\u003c'); };
 
-    // Batas DFC untuk teks tampilan. Harus sama dengan DFC_THRESHOLD di fucomController.js (0.025).
     const batasDfcTampil = '0,025';
 
-    // Nama responden otomatis = nama profil akun yang sedang login (dikirim controller)
     const namaResp = (typeof namaResponden !== 'undefined' && namaResponden)
         ? namaResponden
         : ((user && user.nama) ? user.nama : '');
 
-    // Data untuk prefill modal edit (hanya 1 responden yang diizinkan).
     let dataEdit = null;
     if (respondenList.length === 1) {
         const rows = dataResponden[respondenList[0]] || [];
@@ -66,7 +32,6 @@
         };
     }
 
-    // Modal mana saja yang perlu dirender.
     const bolehEdit = !terkunci && respondenList.length === 1 && (bobotFinal.length === 0 || !dfcKonsisten);
     const bolehInput = !terkunci && respondenList.length === 0;
     const daftarModal = [];
@@ -85,18 +50,13 @@
         });
     }
 
-    // Untuk stepper: langkah 2 baru terbuka kalau data responden sudah ada
     const adaData = respondenList.length >= 1;
     const tipTerkunci = 'Isi data responden dulu untuk membuka langkah ini';
 
-    // ===== Bantuan tampilan untuk bobot lama yang belum konsisten (hanya tampilan, tidak mengubah logika) =====
-    // Catatan: dengan aturan baru, bobot yang tidak konsisten tidak disimpan lagi oleh controller.
-    // Bagian ini hanya berfungsi sebagai cadangan jika masih ada data lama di basis data.
     const inkonsisten = bobotFinal.length > 0 && !dfcKonsisten;
     const AMBANG_BESAR_VIEW = 4;
     const nilaiDfcTampil = bobotFinal.length > 0 ? parseFloat(bobotFinal[0].nilai_dfc).toFixed(3).replace('.', ',') : '';
 
-    // Daftar perbandingan bernilai besar (di atas 4), kandidat penyebab inkonsistensi.
     const daftarBesar = [];
     if (respondenList.length >= 1) {
         (dataResponden[respondenList[0]] || []).forEach(function (p) {
@@ -122,49 +82,48 @@
                     <div class="alert alert-danger"><i class="bi bi-exclamation-circle-fill"></i> <%= error %></div>
                 <% } %>
                 <% if (terkunci) { %>
-                    <div class="alert" style="background:#fdf1de; color:#b35c00;">
+                    <div class="alert u-style-df7db08184">
                         <i class="bi bi-lock-fill"></i>
                         Pembobotan terkunci karena status siswa telah final.
                     </div>
                 <% } %>
 
-                <!-- Panel Tutorial -->
-                <div class="panel" style="background:#f4f8ff;">
-                    <div class="panel-header-row" style="cursor:pointer;" onclick="document.getElementById('isiTutorial').classList.toggle('show')">
+                <div class="panel u-style-ae23e2936f">
+                    <div class="panel-header-row u-style-63d058f849" onclick="document.getElementById('isiTutorial').classList.toggle('show')">
                         <div class="panel-header">
-                            <div class="stat-icon icon-blue" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-question-circle-fill"></i></div>
+                            <div class="stat-icon icon-blue u-style-fef8f8f8f0"><i class="bi bi-question-circle-fill"></i></div>
                             <h3>Cara Pengisian Data Perbandingan Kriteria</h3>
                         </div>
                         <i class="bi bi-chevron-down"></i>
                     </div>
                     <div id="isiTutorial" class="tutorial-content">
-                        <ol style="padding-left:20px; font-size:14px; color:#333; line-height:1.8;">
+                        <ol class="u-style-b2c6e75dab">
                             <li>Klik <strong>"Input Data Perbandingan Kriteria"</strong>. Nama responden <strong>otomatis diambil dari nama pada menu Profil</strong> akun yang sedang login (tidak perlu diketik). Pastikan nama di Profil sudah benar dan login memakai akun pengambil keputusan resmi (misalnya Waka Kurikulum).</li>
                             <li>Urutkan 6 kriteria dari yang <strong>paling penting</strong> ke yang <strong>paling kurang penting</strong>. Urutan dan nilai yang diinput merupakan hasil kesepakatan/musyawarah bersama guru-guru terkait, bukan opini pribadi satu orang saja.</li>
                             <li>Isi nilai perbandingan antar kriteria yang bersebelahan dengan <strong>mengetik angka</strong>. Aturan pengisian:</li>
                         </ol>
 
                         <div class="tabel-scroll">
-                        <table class="data-table" style="margin: 10px 0 15px 20px; max-width: 620px;">
+                        <table class="data-table u-style-3d9adaa1c4">
                             <thead>
-                                <tr><th style="width:190px;">Contoh Nilai</th><th>Keterangan</th></tr>
+                                <tr><th class="u-style-234b578d25">Contoh Nilai</th><th>Keterangan</th></tr>
                             </thead>
                             <tbody>
                                 <tr><td><strong>1</strong></td><td>Kedua kriteria sama penting</td></tr>
                                 <tr><td><strong>1,5 &nbsp;/&nbsp; 2,25</strong></td><td>Desimal diperbolehkan, maksimal 2 angka di belakang koma (titik otomatis menjadi koma)</td></tr>
                                 <tr><td><strong>2 - 4</strong></td><td>Kriteria sebelumnya lebih penting (disarankan untuk sebagian besar perbandingan)</td></tr>
                                 <tr><td><strong>9</strong></td><td>Batas maksimum</td></tr>
-                                <tr><td><strong style="color:#b3261e;">0, 0,0, 0,00, 10, huruf, minus</strong></td><td>Tidak diperbolehkan. Nilai harus lebih dari 0 dan paling besar 9</td></tr>
+                                <tr><td><strong class="u-style-c3447acd61">0, 0,0, 0,00, 10, huruf, minus</strong></td><td>Tidak diperbolehkan. Nilai harus lebih dari 0 dan paling besar 9</td></tr>
                             </tbody>
                         </table>
                         </div>
 
-                        <ol start="4" style="padding-left:20px; font-size:14px; color:#333; line-height:1.8;">
+                        <ol start="4" class="u-style-b2c6e75dab">
                             <li>Gunakan nilai yang <strong>moderat</strong> (misalnya 1 sampai 4, boleh desimal). Semakin besar lompatan nilai antar kriteria, semakin besar risiko hasil pembobotan menjadi tidak konsisten. Sistem akan memberi peringatan jika nilai melebihi 4.</li>
                             <li>Data hanya diinput <strong>satu kali</strong> (1 responden). Jika dua orang menekan simpan di waktu yang hampir sama, hanya yang masuk lebih dulu yang tersimpan. Selama bobot belum final, data masih bisa diedit lewat tombol <strong>"Edit"</strong> pada kartu responden. Setelah data yakin benar, klik <strong>"Hitung Bobot FUCOM"</strong>.</li>
                             <li>
                                 Setelah dihitung, sistem akan memeriksa nilai <strong>DFC (Deviation from Full Consistency)</strong> — semacam skor yang menunjukkan seberapa konsisten urutan dan nilai yang diinput tadi secara matematis.
-                                <ul style="margin-top:6px;">
+                                <ul class="u-style-2fd7789b39">
                                     <li><strong>DFC di bawah <%= batasDfcTampil %></strong> → hasil dianggap <strong>konsisten</strong>. Bobot otomatis disimpan sebagai bobot final dan terkunci, lalu Admin dapat melanjutkan ke pengelolaan data siswa.</li>
                                     <li><strong>DFC di atas atau sama dengan <%= batasDfcTampil %></strong> → hasil dianggap <strong>belum konsisten</strong>. Ini bukan berarti sistem error — artinya urutan atau nilai perbandingan yang diinput tadi kurang logis secara matematis (misalnya lompatan nilai terlalu ekstrem). Bobot <strong>tidak disimpan dan tidak dikunci</strong>. Sistem menampilkan pesan berisi nilai DFC. Klik <strong>"Edit"</strong> pada kartu responden, turunkan nilai yang besar, lalu klik <strong>"Hitung Bobot FUCOM"</strong> lagi.</li>
                                     <li><strong>Distribusi bobot terlalu timpang</strong> (ada kriteria dengan bobot di bawah 3%) → bobot <strong>tidak disimpan dan tidak dikunci</strong>, walaupun DFC sudah di bawah <%= batasDfcTampil %>. Sistem menyebutkan kriteria mana yang bobotnya terlalu kecil. Ubah nilai perbandingan agar lebih seimbang, lalu hitung ulang.</li>
@@ -174,9 +133,6 @@
                     </div>
                 </div>
 
-                <!-- ============================================================ -->
-                <!-- STEPPER STICKY: klik langkah untuk berpindah                 -->
-                <!-- ============================================================ -->
                 <div class="stepper" id="stepper">
                     <button type="button" class="stepper-item active" data-step="1" onclick="goStep(1)">
                         <span class="stepper-num">1</span>
@@ -190,9 +146,6 @@
                     </button>
                 </div>
 
-                <!-- ============================================================ -->
-                <!-- LANGKAH 1: Data Responden                                    -->
-                <!-- ============================================================ -->
                 <div class="step-pane active" data-step="1">
                     <% if (!adaData) { %>
                         <div class="step-hint">
@@ -219,11 +172,10 @@
                         </div>
                     <% } %>
 
-                    <!-- Panel Data Responden -->
                     <div class="panel">
                         <div class="panel-header-row">
                             <div class="panel-header">
-                                <div class="stat-icon icon-blue" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-clipboard-data"></i></div>
+                                <div class="stat-icon icon-blue u-style-fef8f8f8f0"><i class="bi bi-clipboard-data"></i></div>
                                 <h3>Data Perbandingan Kriteria (1 Responden)</h3>
                             </div>
                             <% if (bolehInput) { %>
@@ -236,22 +188,22 @@
                             <p class="empty-state">Belum ada data responden. Klik "Input Data Perbandingan Kriteria" untuk memasukkan hasil pembobotan.</p>
                         <% } else { %>
                             <% respondenList.forEach(function(nama) { %>
-                                <div style="margin-bottom:20px; padding:15px; background:#fafbfd; border-radius:10px;">
-                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px; flex-wrap:wrap;">
-                                        <strong style="font-size:14px; color:#0b2545;"><i class="bi bi-person-fill"></i> <%= nama %></strong>
+                                <div class="u-style-dbb524c73a">
+                                    <div class="u-style-cfd2c46aa9">
+                                        <strong class="u-style-33d2a574fb"><i class="bi bi-person-fill"></i> <%= nama %></strong>
                                         <% if (!terkunci && (bobotFinal.length === 0 || !dfcKonsisten)) { %>
-                                            <div style="display:flex; gap:6px;">
+                                            <div class="u-style-c5f72a8bf3">
                                                 <button type="button" class="btn-icon" title="Edit" onclick="bukaModalEdit()">
                                                     <i class="bi bi-pencil-fill"></i>
                                                 </button>
-                                                <form action="/operator/fucom/hapus" method="POST" onsubmit="return confirmDelete(this,'Hapus data responden ini?');">
+                                                <form action="/operator/fucom/hapus" method="POST" onsubmit="return confirmDelete(this,'Hapus data responden ini?');"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                                     <button type="submit" class="btn-icon btn-icon-danger" title="Hapus">
                                                         <i class="bi bi-trash-fill"></i>
                                                     </button>
                                                 </form>
                                             </div>
                                         <% } else { %>
-                                            <span style="color:#999; font-size:12px;">Terkunci</span>
+                                            <span class="u-style-360c6fdb5b">Terkunci</span>
                                         <% } %>
                                     </div>
                                     <div class="tabel-scroll">
@@ -283,19 +235,15 @@
                     </div>
                 </div>
 
-                <!-- ============================================================ -->
-                <!-- LANGKAH 2: Hitung Bobot & Hasil                              -->
-                <!-- ============================================================ -->
                 <div class="step-pane" data-step="2">
-                    <!-- Panel Hitung Bobot -->
                     <div class="panel">
                         <div class="panel-header-row">
                             <div class="panel-header">
-                                <div class="stat-icon icon-orange" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-sliders"></i></div>
+                                <div class="stat-icon icon-orange u-style-fef8f8f8f0"><i class="bi bi-sliders"></i></div>
                                 <h3>Hasil Perhitungan Bobot Kriteria</h3>
                             </div>
                             <% if (respondenList.length >= 1 && !terkunci && (bobotFinal.length === 0 || !dfcKonsisten)) { %>
-                                <form action="/operator/fucom/hitung" method="POST" onsubmit="return confirmDelete(this, 'PERHATIAN: Setelah bobot dihitung dan hasilnya konsisten, data responden TIDAK bisa lagi diedit atau dihapus. Pastikan seluruh data responden sudah benar sebelum melanjutkan. Lanjutkan menghitung bobot?');">
+                                <form action="/operator/fucom/hitung" method="POST" onsubmit="return confirmDelete(this, 'PERHATIAN: Setelah bobot dihitung dan hasilnya konsisten, data responden TIDAK bisa lagi diedit atau dihapus. Pastikan seluruh data responden sudah benar sebelum melanjutkan. Lanjutkan menghitung bobot?');"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                     <button type="submit" class="btn-primary">
                                         <i class="bi bi-calculator-fill"></i> Hitung Bobot FUCOM
                                     </button>
@@ -316,7 +264,6 @@
                         <% } else { %>
 
                             <% if (!dfcKonsisten) { %>
-                                <!-- ===== PANDUAN PERBAIKAN (tampilan saja, cadangan untuk data lama) ===== -->
                                 <div class="panduan-inkonsisten">
                                     <h4><i class="bi bi-compass-fill"></i> Hasil belum konsisten. Apa yang perlu dilakukan sekarang?</h4>
                                     <p>
@@ -406,16 +353,15 @@
         </div>
     </div>
 
-    <!-- ===== Modal Input & Edit (satu markup, dipakai dua kali) ===== -->
     <% daftarModal.forEach(function(m) { %>
     <div class="modal-overlay" id="<%= m.id %>">
-        <div class="modal-box" style="max-width:600px; max-height:92vh; overflow-y:auto;">
+        <div class="modal-box u-style-f90a3a6304">
             <div class="modal-header">
                 <h3><i class="bi <%= m.icon %>"></i> <%= m.judul %></h3>
                 <button type="button" class="modal-close" onclick="tutupModalFucom('<%= m.id %>')">&times;</button>
             </div>
 
-            <form class="form-fucom" data-mode="<%= m.mode %>" action="<%= m.action %>" method="POST" novalidate>
+            <form class="form-fucom" data-mode="<%= m.mode %>" action="<%= m.action %>" method="POST" novalidate><input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
                 <label>Nama Responden (otomatis dari Profil akun Anda)</label>
                 <div class="nama-otomatis-box">
@@ -425,7 +371,7 @@
                 </div>
                 <p class="nama-otomatis-catatan">Ingin mengganti nama? Ubah lewat menu Profil, lalu simpan ulang data ini.</p>
 
-                <p style="font-size:13px; color:#777; margin-top:15px; margin-bottom:6px;">
+                <p class="u-style-22c5f31b75">
                     Urutkan kriteria dari yang <strong>paling penting</strong> ke yang <strong>paling kurang penting</strong>.
                     Kriteria yang sudah dipilih akan otomatis hilang dari pilihan urutan lain.
                 </p>
@@ -440,7 +386,7 @@
                     </select>
                 <% }); %>
 
-                <p style="font-size:13px; color:#777; margin-top:15px; margin-bottom:8px;">
+                <p class="u-style-b02806c13c">
                     Nilai perbandingan antar peringkat berurutan: <strong>lebih dari 0 sampai 9</strong>,
                     boleh desimal maksimal 2 angka di belakang koma. <strong>Disarankan nilai moderat</strong>
                     kecuali benar-benar yakin ada kesenjangan sangat besar.
@@ -466,9 +412,9 @@
 
                 <div class="peringatan-form"></div>
 
-                <div class="modal-footer" style="justify-content:space-between; align-items:center;">
+                <div class="modal-footer u-style-727ad044fb">
                     <button type="button" class="btn-teks btn-kosongkan">Kosongkan isian</button>
-                    <div style="display:flex; gap:8px;">
+                    <div class="u-style-50ad9d12ae">
                         <button type="button" class="btn-secondary" onclick="tutupModalFucom('<%= m.id %>')">Batal</button>
                         <button type="submit" class="btn-primary"><%= m.tombol %></button>
                     </div>
@@ -480,11 +426,9 @@
 
     <script>
     (function () {
-        // ==== DATA DARI SERVER ====
-        var kriteriaMap = <%- aman(Object.fromEntries(kriteriaList.map(function (k) { return [String(k.id_kriteria), k.nama_kriteria]; }))) %>;
-        var dataEditFucom = <%- aman(dataEdit) %>;
+        var kriteriaMap = <%- safeJson(Object.fromEntries(kriteriaList.map(function (k) { return [String(k.id_kriteria), k.nama_kriteria]; }))) %>;
+        var dataEditFucom = <%- safeJson(dataEdit) %>;
 
-        // ==== ATURAN VALIDASI ====
         var REGEX_SKALA = /^[0-9](,[0-9]{1,2})?$/;
         var AMBANG_BESAR = 4;
         var PESAN_SKALA = 'Isi angka lebih dari 0 sampai 9 (maksimal 2 desimal). Nilai 0, 0,0, 0,00, dan angka 10 ke atas tidak diperbolehkan.';
@@ -495,7 +439,6 @@
             return isFinite(angka) && angka > 0 && angka <= 9;
         }
 
-        // Hanya angka dan satu koma, 1 digit di depan koma, maksimal 2 digit di belakang koma.
         function bersihkanSkala(v) {
             v = v.replace(/[^0-9.,]/g, '').replace(/\./g, ',');
             var idx = v.indexOf(',');
@@ -505,14 +448,12 @@
             return depan + ',' + belakang;
         }
 
-        // ==== INISIALISASI SATU FORM (dipakai modal input & edit) ====
         function initForm(form) {
             var selects = Array.prototype.slice.call(form.querySelectorAll('.urutan-select'));
             var groups = Array.prototype.slice.call(form.querySelectorAll('.skala-group'));
             var formWarn = form.querySelector('.peringatan-form');
             var submitBtn = form.querySelector('button[type="submit"]');
 
-            // Daftar lengkap kriteria (master), diambil sekali dari dropdown pertama saat halaman dimuat.
             var semuaOpsi = Array.prototype.slice.call(selects[0].options)
                 .filter(function (o) { return o.value; })
                 .map(function (o) { return { value: o.value, text: o.textContent }; });
@@ -520,8 +461,6 @@
             function inputDari(g) { return g.querySelector('.input-nilai-fucom'); }
             function namaKriteria(sel) { return sel.value ? kriteriaMap[sel.value] : null; }
 
-            // Bangun ulang isi satu dropdown.
-            // Kriteria yang sudah dipilih di dropdown lain (daftar "dikecualikan") DIHAPUS dari pilihan.
             function bangunOpsi(sel, dikecualikan) {
                 var nilaiSekarang = sel.value;
                 sel.innerHTML = '';
@@ -542,12 +481,10 @@
                 sel.value = nilaiSekarang;
             }
 
-            // Kembalikan semua dropdown ke daftar lengkap (dipakai saat kosongkan / prefill).
             function bukaSemuaOpsi() {
                 selects.forEach(function (s) { bangunOpsi(s, []); });
             }
 
-            // Sinkronkan: tiap dropdown hanya menampilkan kriteria yang belum dipakai dropdown lain.
             function sinkronOpsi() {
                 selects.forEach(function (s) {
                     var dipakaiLain = selects
@@ -567,7 +504,6 @@
                 });
             }
 
-            // paksa = true: tampilkan error walau kosong (saat submit).
             function periksaGroup(g, paksa) {
                 var input = inputDari(g);
                 var err = g.querySelector('.skala-error');
@@ -601,7 +537,6 @@
                 formWarn.style.display = 'block';
             }
 
-            // ---- Event: dropdown urutan ----
             selects.forEach(function (s) {
                 s.addEventListener('change', function () {
                     formWarn.style.display = 'none';
@@ -609,7 +544,6 @@
                 });
             });
 
-            // ---- Event: kolom nilai ----
             groups.forEach(function (g) {
                 var input = inputDari(g);
 
@@ -624,7 +558,6 @@
                 });
             });
 
-            // ---- Kosongkan & isi ----
             function kosongkan() {
                 bukaSemuaOpsi();
                 selects.forEach(function (s) { s.value = ''; });
@@ -638,8 +571,6 @@
             }
 
             function isi(data) {
-                // Penting: kembalikan daftar lengkap dulu, baru set nilai,
-                // supaya semua kriteria bisa dipilih sebelum disaring ulang.
                 bukaSemuaOpsi();
                 selects.forEach(function (s, i) { s.value = data.urutan[i] || ''; });
                 groups.forEach(function (g, i) {
@@ -653,7 +584,6 @@
 
             form.querySelector('.btn-kosongkan').addEventListener('click', kosongkan);
 
-            // ---- Submit ----
             form.addEventListener('submit', function (e) {
                 var pesanForm = null;
                 var fokus = null;
@@ -683,7 +613,6 @@
                     return;
                 }
 
-                // Cegah klik ganda: tombol dinonaktifkan begitu form dikirim.
                 if (submitBtn) submitBtn.disabled = true;
             });
 
@@ -695,7 +624,6 @@
             initForm(form);
         });
 
-        // ==== MODAL ====
         function ambilModal(id) { return document.getElementById(id); }
 
         window.bukaModalInput = function () {
@@ -738,7 +666,6 @@
     })();
     </script>
 
-    <!-- ===================== STEPPER (navigasi langkah) ===================== -->
     <script>
         const ADA_DATA = <%- adaData ? 'true' : 'false' %>;
         const INKONSISTEN = <%- inkonsisten ? 'true' : 'false' %>;
@@ -763,7 +690,6 @@
                 if (num) num.innerHTML = s < n ? '<i class="bi bi-check-lg"></i>' : String(s);
             });
 
-            // Garis penghubung terisi untuk langkah yang sudah dilewati
             document.querySelectorAll('.stepper-line').forEach(function(l) {
                 l.classList.toggle('terisi', Number(l.dataset.line) < n);
             });
@@ -777,8 +703,6 @@
             }
         }
 
-        // Pulihkan langkah terakhir saat halaman dimuat.
-        // Jika ada bobot lama yang inkonsisten, langsung tampilkan Langkah 2 agar panduan perbaikan terlihat.
         (function() {
             let awal = 1;
             try { awal = parseInt(sessionStorage.getItem(STEP_KEY), 10) || 1; } catch (e) {}

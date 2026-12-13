@@ -20,7 +20,7 @@ body {
     50% { background-position: 100% 50%; }
     100% { background-position: 0% 50%; }
 }
-/* Bulatan dekoratif melayang (balon 1 & 2) */
+
 body::before, body::after {
     content: '';
     position: absolute;
@@ -46,7 +46,7 @@ body::after {
     0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
     50% { transform: translate(20px, -20px) scale(1.08) rotate(8deg); }
 }
-/* Balon tambahan 3 & 4, dipasang di html supaya nggak nambah elemen baru di HTML */
+
 html {
     height: 100%;
     position: relative;
@@ -88,7 +88,7 @@ html::after {
     40% { transform: translate(30px, -35px) scale(1.1) rotate(-10deg); }
     75% { transform: translate(-20px, 10px) scale(0.95) rotate(6deg); }
 }
-/* Balon-balon kecil + partikel bintang, semua mengambang bareng background utama */
+
 body {
     background-image:
         radial-gradient(60px 60px at 15% 80%, rgba(255,255,255,0.07), transparent 70%),
@@ -282,6 +282,31 @@ body {
     margin-top: 15px;
     animation: shake 0.4s ease, fadeIn 0.3s ease;
 }
+.alert-success {
+    background: #e6f7ec;
+    color: #1e7e34;
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    font-size: 14px;
+}
+.login-help-text {
+    text-align: center;
+    margin-top: 12px;
+    font-size: 13px;
+    color: #6b7280;
+}
+.login-forgot-link,
+.login-back-link {
+    text-align: center;
+    margin-top: 15px;
+    font-size: 14px;
+}
+.login-forgot-link a,
+.login-back-link a {
+    color: #1d5fd6;
+    text-decoration: none;
+}
 @keyframes shake {
     0%, 100% { transform: translateX(0); }
     25% { transform: translateX(-5px); }
@@ -298,7 +323,7 @@ body {
 
 .password-wrapper input {
     width: 100%;
-    padding: 12px 44px 12px 14px; /* padding kanan dilebarkan buat ruang icon */
+    padding: 12px 44px 12px 14px;
     border: 1.5px solid #e0e6ee;
     border-radius: 10px;
     font-size: 14px;

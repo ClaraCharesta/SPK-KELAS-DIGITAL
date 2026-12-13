@@ -2,9 +2,10 @@
   "name": "spk-kelas-digital",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node app.js",
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",
@@ -18,11 +19,11 @@
     "express": "^5.2.1",
     "express-rate-limit": "^8.7.1",
     "express-session": "^1.19.0",
-    "multer": "^2.2.0",
+    "multer": "^2.5.0",
     "mysql2": "^3.23.2",
     "node-cron": "^4.6.0",
-    "nodemailer": "^9.0.5",
+    "nodemailer": "^10.6.6",
     "pdfkit": "^0.19.1",
-    "xlsx": "^0.18.5"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }
 }

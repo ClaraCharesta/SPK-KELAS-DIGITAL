@@ -19,7 +19,7 @@
 
                 <div class="s-actions s-actions-center">
                     <a href="/siswa" class="s-btn s-btn-outline">Batal</a>
-                    <form action="/siswa/tolak/langkah-1" method="POST">
+                    <form action="/siswa/tolak/langkah-1" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                         <button type="submit" class="s-btn s-btn-primary">Ya, lanjutkan</button>
                     </form>
                 </div>
@@ -35,7 +35,7 @@
 
                 <div class="s-actions s-actions-center">
                     <a href="/siswa" class="s-btn s-btn-outline">Batal</a>
-                    <form action="/siswa/tolak/konfirmasi" method="POST">
+                    <form action="/siswa/tolak/konfirmasi" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                         <button type="submit" class="s-btn s-btn-danger">Ya, nonaktifkan akun saya</button>
                     </form>
                 </div>

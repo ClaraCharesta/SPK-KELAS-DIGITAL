@@ -6,7 +6,6 @@ const { isPeriodeSudahMulai, pesanBelumMulai } = require('../utils/periodeHelper
 const REGEX_HURUF_SAJA = /^[A-Za-zÀ-ÖØ-öø-ÿ]+( [A-Za-zÀ-ÖØ-öø-ÿ]+)*$/;
 
 const kriteriaController = {
-    // Untuk Super Admin — full CRUD
         async index(req, res) {
         try {
             const periode = await periodeModel.getActivePeriode();
@@ -34,7 +33,6 @@ const kriteriaController = {
         }
     },
 
-    // Untuk Admin — read-only, cuma buat lihat referensi
     async indexReadOnly(req, res) {
         try {
             const periode = await periodeModel.getActivePeriode();
@@ -67,7 +65,6 @@ const kriteriaController = {
                 return res.redirect('/admin/kriteria?error=Nama kriteria dan jenis wajib diisi.');
             }
 
-            // VALIDASI BARU: Nama kriteria hanya boleh huruf dan spasi
             if (!REGEX_HURUF_SAJA.test(nama_kriteria.trim())) {
                 return res.redirect('/admin/kriteria?error=Nama kriteria hanya boleh berisi huruf dan spasi.');
             }
@@ -85,7 +82,6 @@ const kriteriaController = {
                 return res.redirect('/admin/kriteria?error=Kriteria terkunci karena pembobotan FUCOM sudah dijalankan dan final pada periode ini.');
             }
 
-            // VALIDASI: Cek duplikasi nama kriteria dalam periode yang sama
             const namaSudahAda = await kriteriaModel.checkNamaExists(periode.id_periode, nama_kriteria.trim());
             if (namaSudahAda) {
                 return res.redirect('/admin/kriteria?error=Kriteria dengan nama tersebut sudah ada pada periode ini.');
@@ -109,7 +105,6 @@ const kriteriaController = {
                 return res.redirect('/admin/kriteria?error=Nama kriteria dan jenis wajib diisi.');
             }
 
-            // VALIDASI BARU: Nama kriteria hanya boleh huruf dan spasi
             if (!REGEX_HURUF_SAJA.test(nama_kriteria.trim())) {
                 return res.redirect('/admin/kriteria?error=Nama kriteria hanya boleh berisi huruf dan spasi.');
             }
@@ -124,7 +119,6 @@ const kriteriaController = {
                 return res.redirect('/admin/kriteria?error=Kriteria terkunci karena pembobotan FUCOM sudah dijalankan dan final pada periode ini.');
             }
 
-            // VALIDASI: Cek duplikasi nama kriteria (kecuali dirinya sendiri)
             const namaSudahAda = await kriteriaModel.checkNamaExists(periode.id_periode, nama_kriteria.trim(), id_kriteria);
             if (namaSudahAda) {
                 return res.redirect('/admin/kriteria?error=Kriteria dengan nama tersebut sudah ada pada periode ini.');
@@ -153,7 +147,6 @@ const kriteriaController = {
                 return res.redirect('/admin/kriteria?error=Kriteria terkunci karena pembobotan FUCOM sudah dijalankan dan final pada periode ini.');
             }
 
-            // VALIDASI: Cegah hapus kriteria yang sudah punya nilai siswa atau bobot FUCOM
             const sedangDipakai = await kriteriaModel.checkSedangDipakai(id_kriteria);
             if (sedangDipakai) {
                 return res.redirect('/admin/kriteria?error=Kriteria ini tidak dapat dihapus karena sudah memiliki data nilai siswa atau bobot FUCOM terkait.');

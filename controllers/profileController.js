@@ -70,7 +70,6 @@ const profileController = {
 
             const userData = await userModel.getById(req.session.user.id_user);
 
-            // Hapus foto lama kalau ada
             if (userData.foto_profil) {
                 const fotoLamaPath = path.join(__dirname, '../public/img/profile', userData.foto_profil);
                 if (fs.existsSync(fotoLamaPath)) fs.unlinkSync(fotoLamaPath);
@@ -94,11 +93,9 @@ const profileController = {
                 return res.redirect('/profile?error=Tidak ada foto profil yang dapat dihapus.');
             }
 
-            // Hapus file foto dari folder
             const fotoPath = path.join(__dirname, '../public/img/profile', userData.foto_profil);
             if (fs.existsSync(fotoPath)) fs.unlinkSync(fotoPath);
 
-            // Kosongkan kolom foto_profil di database dan session
             await userModel.updateFoto(req.session.user.id_user, null);
             req.session.user.foto_profil = null;
 

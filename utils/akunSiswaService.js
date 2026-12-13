@@ -26,12 +26,6 @@ async function hashDenganBatas(daftar) {
     return hasil;
 }
 
-/**
- * Membuat akun untuk SEMUA siswa yang belum punya akun (sekali klik).
- * - Password login disimpan sebagai hash.
- * - Password awal untuk kartu disimpan terenkripsi dalam transaksi yang sama.
- * - Siswa yang sudah punya nilai otomatis berstatus berminat.
- */
 async function generateAkunUntukPeriode(id_periode, pelaku) {
     if (await waspasModel.isFinal(id_periode)) {
         throw new Error('Hasil seleksi sudah difinalisasi. Akun baru tidak dapat dibuat.');
@@ -75,7 +69,6 @@ async function generateAkunUntukPeriode(id_periode, pelaku) {
         }))
     );
 
-    // Siswa yang nilainya sudah diisi operator sebelum akun ada => berminat.
     const otomatisBerminat = await akunSiswaModel.syncMinatDariNilai(id_periode);
 
     if (otomatisBerminat > 0) {
@@ -97,10 +90,6 @@ async function generateAkunUntukPeriode(id_periode, pelaku) {
     };
 }
 
-/**
- * Reset password satu siswa. Password baru bisa dicetak di kartu.
- * Status akun TIDAK diubah (hanya wajib_ganti_password = 1).
- */
 async function resetPasswordSiswa(id_siswa, pelaku) {
     const detail = await akunSiswaModel.findByIdSiswa(id_siswa);
 
@@ -135,7 +124,6 @@ async function resetPasswordSiswa(id_siswa, pelaku) {
     };
 }
 
-// Ringkasan untuk flash message.
 function buatFlash(hasil) {
     return {
         tipe: 'sukses',

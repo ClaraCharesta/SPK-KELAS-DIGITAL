@@ -9,7 +9,6 @@ const fucomModel = {
         return rows;
     },
 
-    // Ambil daftar nama responden unik yang sudah input data (sistem hanya mengizinkan 1)
     async getRespondenList(id_periode) {
         const [rows] = await db.query(
             'SELECT DISTINCT nama_responden FROM perbandingan_fucom WHERE id_periode = ? ORDER BY nama_responden ASC',
@@ -20,8 +19,8 @@ const fucomModel = {
 
     async getPerbandinganByResponden(id_periode, nama_responden) {
         const [rows] = await db.query(
-            `SELECT pf.*, 
-                    k1.nama_kriteria AS nama_kriteria_asal, 
+            `SELECT pf.*,
+                    k1.nama_kriteria AS nama_kriteria_asal,
                     k2.nama_kriteria AS nama_kriteria_pembanding
              FROM perbandingan_fucom pf
              JOIN kriteria k1 ON pf.id_kriteria_asal = k1.id_kriteria
@@ -44,28 +43,19 @@ const fucomModel = {
         await db.query('DELETE FROM perbandingan_fucom WHERE id_periode = ?', [id_periode]);
     },
 
-    // (Lama, tetap dipertahankan supaya kode lain yang memakainya tidak rusak.)
     async savePerbandingan(id_periode, nama_responden, dataPerbandingan) {
-        // Hapus data lama untuk responden ini dulu (kalau input ulang/edit)
         await fucomModel.hapusPerbandinganByResponden(id_periode, nama_responden);
 
         for (const item of dataPerbandingan) {
             await db.query(
-                `INSERT INTO perbandingan_fucom 
-                 (id_periode, nama_responden, id_kriteria_asal, id_kriteria_pembanding, peringkat_asal, nilai_perbandingan) 
+                `INSERT INTO perbandingan_fucom
+                 (id_periode, nama_responden, id_kriteria_asal, id_kriteria_pembanding, peringkat_asal, nilai_perbandingan)
                  VALUES (?, ?, ?, ?, ?, ?)`,
                 [id_periode, nama_responden, item.id_kriteria_asal, item.id_kriteria_pembanding, item.peringkat_asal, item.nilai_perbandingan]
             );
         }
     },
 
-    // =====================================================================
-    // BAGIAN ANTI-TABRAKAN (CONCURRENCY)
-    // Semua operasi yang mengubah data FUCOM satu periode dijalankan satu per satu
-    // lewat kunci baris periode (SELECT ... FOR UPDATE). Request kedua yang datang
-    // di waktu yang sama otomatis menunggu beberapa milidetik, lalu melihat data
-    // terbaru dan ditolak kalau sudah tidak boleh.
-    // =====================================================================
     async denganKunciPeriode(id_periode, callback) {
         const conn = await db.getConnection();
         try {
@@ -75,15 +65,13 @@ const fucomModel = {
             await conn.commit();
             return hasil;
         } catch (err) {
-            try { await conn.rollback(); } catch (e) { /* abaikan */ }
+            try { await conn.rollback(); } catch (e) {}
             throw err;
         } finally {
             conn.release();
         }
     },
 
-    // Apakah bobot di periode ini sudah final (ada dan DFC di bawah ambang)? Dibaca di dalam kunci.
-    // Ambang (dfcThreshold) dikirim dari controller (DFC_THRESHOLD = 0.025), jadi tidak ditulis di sini.
     async _bobotFinalDi(conn, id_periode, dfcThreshold) {
         const [rows] = await conn.query(
             'SELECT nilai_dfc FROM bobot_kriteria WHERE id_periode = ? LIMIT 1',
@@ -112,13 +100,10 @@ const fucomModel = {
     },
 
     async _kosongkanHasilTurunan(conn, id_periode) {
-        // Bobot dan hasil WASPAS tidak valid lagi kalau data perbandingan berubah
         await conn.query('DELETE FROM bobot_kriteria WHERE id_periode = ?', [id_periode]);
         await conn.query('DELETE FROM hasil_waspas WHERE id_periode = ?', [id_periode]);
     },
 
-    // Simpan responden BARU. Hanya 1 responden per periode.
-    // Return: { ok: true } atau { ok: false, alasan: 'sudah_ada' | 'final' }
     async simpanResponden(id_periode, namaResponden, dataPerbandingan, dfcThreshold) {
         return fucomModel.denganKunciPeriode(id_periode, async function (conn) {
             const [[{ jumlah }]] = await conn.query(
@@ -137,9 +122,6 @@ const fucomModel = {
         });
     },
 
-    // Ganti data responden yang sudah ada (edit). Hapus + tulis ulang dalam SATU transaksi,
-    // jadi kalau gagal di tengah, data lama tidak hilang.
-    // Return: { ok: true } atau { ok: false, alasan: 'tidak_ada' | 'final' }
     async gantiResponden(id_periode, namaBaru, dataPerbandingan, dfcThreshold) {
         return fucomModel.denganKunciPeriode(id_periode, async function (conn) {
             const [rows] = await conn.query(
@@ -159,8 +141,6 @@ const fucomModel = {
         });
     },
 
-    // Hapus data responden periode ini.
-    // Return: { ok: true } atau { ok: false, alasan: 'tidak_ada' | 'final' }
     async hapusResponden(id_periode, dfcThreshold) {
         return fucomModel.denganKunciPeriode(id_periode, async function (conn) {
             const [[{ jumlah }]] = await conn.query(
@@ -179,12 +159,6 @@ const fucomModel = {
         });
     },
 
-    // Simpan bobot hasil hitung. Delete + insert dalam satu transaksi.
-    // Catatan: controller hanya memanggil fungsi ini untuk hasil yang konsisten
-    // (DFC di bawah ambang) dan distribusi bobotnya tidak timpang.
-    // sidikJariAwal (opsional): ringkasan data perbandingan yang dipakai saat menghitung.
-    // Kalau data sudah berubah sebelum bobot disimpan (misal ada edit di waktu yang sama),
-    // bobot TIDAK disimpan dan fungsi mengembalikan false.
     async saveBobotFinal(id_periode, hasilBobot, dfc, sidikJariAwal) {
         return fucomModel.denganKunciPeriode(id_periode, async function (conn) {
             if (sidikJariAwal !== undefined) {
@@ -210,7 +184,6 @@ const fucomModel = {
         });
     },
 
-    // Ringkasan data perbandingan (urutan + nilai) untuk mendeteksi perubahan data.
     buatSidikJari(rows) {
         return rows.map(function (r) {
             return String(r.id_kriteria_asal) + ':' + String(r.id_kriteria_pembanding) + ':' + parseFloat(r.nilai_perbandingan);
@@ -219,8 +192,8 @@ const fucomModel = {
 
     async getBobotFinal(id_periode) {
         const [rows] = await db.query(
-            `SELECT bk.*, k.nama_kriteria FROM bobot_kriteria bk 
-             JOIN kriteria k ON bk.id_kriteria = k.id_kriteria 
+            `SELECT bk.*, k.nama_kriteria FROM bobot_kriteria bk
+             JOIN kriteria k ON bk.id_kriteria = k.id_kriteria
              WHERE bk.id_periode = ? ORDER BY bk.nilai_bobot DESC`,
             [id_periode]
         );
@@ -236,7 +209,6 @@ const fucomModel = {
 
     async hapusBobotFinal(id_periode) {
         await db.query('DELETE FROM bobot_kriteria WHERE id_periode = ?', [id_periode]);
-        // PENTING: hasil WASPAS otomatis tidak valid lagi tanpa bobot, ikut dihapus
         await db.query('DELETE FROM hasil_waspas WHERE id_periode = ?', [id_periode]);
     }
 };

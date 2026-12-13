@@ -18,13 +18,13 @@
                 <% } %>
                 <div class="panel">
                     <% if (terkunci) { %>
-                        <div class="alert" style="background:#fdf1de; color:#b35c00;">
+                        <div class="alert u-style-df7db08184">
                             <i class="bi bi-lock-fill"></i> Kriteria terkunci karena pembobotan FUCOM sudah final dan/atau perankingan sudah dijalankan pada periode ini. Buka periode baru untuk mengubah kriteria.
                         </div>
                     <% } %>
                     <div class="panel-header-row">
                         <div class="panel-header">
-                            <div class="stat-icon icon-blue" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-card-checklist"></i></div>
+                            <div class="stat-icon icon-blue u-style-fef8f8f8f0"><i class="bi bi-card-checklist"></i></div>
                             <h3>Daftar Kriteria Penilaian</h3>
                         </div>
                         <% if (!terkunci) { %>
@@ -55,16 +55,16 @@
                                     <td><%= k.keterangan || '-' %></td>
                                     <td class="action-cell">
                                         <% if (!terkunci) { %>
-                                            <button class="btn-icon" title="Edit" onclick='bukaModalEdit(<%- JSON.stringify(k) %>)'>
+                                            <button class="btn-icon js-edit-kriteria" title="Edit" data-kriteria="<%= JSON.stringify({ id_kriteria: k.id_kriteria, nama_kriteria: k.nama_kriteria, jenis: k.jenis, keterangan: k.keterangan }) %>">
                                                 <i class="bi bi-pencil-square"></i>
                                             </button>
-                                            <form action="/admin/kriteria/delete/<%= k.id_kriteria %>" method="POST" style="display:inline;" onsubmit="return confirmDelete(this,'Yakin ingin menghapus kriteria ini?');">
+                                            <form class="u-style-0cd28ce9ba" action="/admin/kriteria/delete/<%= k.id_kriteria %>" method="POST" onsubmit="return confirmDelete(this,'Yakin ingin menghapus kriteria ini?');"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                                 <button type="submit" class="btn-icon btn-icon-danger" title="Hapus">
                                                     <i class="bi bi-trash-fill"></i>
                                                 </button>
                                             </form>
                                         <% } else { %>
-                                            <span style="color:#999; font-size:12px;">Terkunci</span>
+                                            <span class="u-style-360c6fdb5b">Terkunci</span>
                                         <% } %>
                                     </td>
                                 </tr>
@@ -78,17 +78,16 @@
         </div>
     </div>
 
-    <!-- Modal Tambah Kriteria -->
     <div class="modal-overlay" id="modalTambah">
         <div class="modal-box">
             <div class="modal-header">
                 <h3><i class="bi bi-plus-circle-fill"></i> Tambah Kriteria Baru</h3>
                 <button class="modal-close" onclick="document.getElementById('modalTambah').style.display='none'">&times;</button>
             </div>
-            <form action="/admin/kriteria/create" method="POST" onsubmit="return validasiFormKriteria(this, null)">
+            <form action="/admin/kriteria/create" method="POST" onsubmit="return validasiFormKriteria(this, null)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <label>Nama Kriteria (Hanya Huruf)</label>
                 <input type="text" name="nama_kriteria" id="nama_kriteria_tambah" required placeholder="Contoh: Nilai Akademik" autocomplete="off">
-                <p id="peringatan_nama_tambah" style="color:#e74c3c; font-size:12px; margin-top:4px; display:none;"></p>
+                <p id="peringatan_nama_tambah" class="u-style-f5e902607f"></p>
                 <label>Jenis Kriteria</label>
                 <select name="jenis" required>
                     <option value="benefit">Benefit (semakin tinggi semakin baik)</option>
@@ -104,18 +103,17 @@
         </div>
     </div>
 
-    <!-- Modal Edit Kriteria -->
     <div class="modal-overlay" id="modalEdit">
         <div class="modal-box">
             <div class="modal-header">
                 <h3><i class="bi bi-pencil-square"></i> Edit Kriteria</h3>
                 <button class="modal-close" onclick="document.getElementById('modalEdit').style.display='none'">&times;</button>
             </div>
-            <form action="/admin/kriteria/update" method="POST" onsubmit="return validasiFormKriteria(this, document.getElementById('edit_id_kriteria').value)">
+            <form action="/admin/kriteria/update" method="POST" onsubmit="return validasiFormKriteria(this, document.getElementById('edit_id_kriteria').value)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <input type="hidden" name="id_kriteria" id="edit_id_kriteria">
                 <label>Nama Kriteria (Hanya Huruf)</label>
                 <input type="text" name="nama_kriteria" id="edit_nama_kriteria" required autocomplete="off">
-                <p id="peringatan_nama_edit" style="color:#e74c3c; font-size:12px; margin-top:4px; display:none;"></p>
+                <p id="peringatan_nama_edit" class="u-style-f5e902607f"></p>
                 <label>Jenis Kriteria</label>
                 <select name="jenis" id="edit_jenis" required>
                     <option value="benefit">Benefit (semakin tinggi semakin baik)</option>
@@ -139,19 +137,21 @@
             document.getElementById('edit_keterangan').value = k.keterangan || '';
             document.getElementById('modalEdit').style.display = 'flex';
         }
+
+        document.querySelectorAll('.js-edit-kriteria').forEach(function (button) {
+            button.addEventListener('click', function () {
+                bukaModalEdit(JSON.parse(button.dataset.kriteria));
+            });
+        });
     </script>
 
     <script>
-    // Data kriteria yang sudah ada, untuk cek duplikat (id + nama huruf kecil, trim)
-    const daftarKriteria = <%- JSON.stringify(kriteriaList.map(k => ({ id: k.id_kriteria, nama: k.nama_kriteria.trim().toLowerCase() }))) %>;
+    const daftarKriteria = <%- safeJson(kriteriaList.map(k => ({ id: k.id_kriteria, nama: k.nama_kriteria.trim().toLowerCase() }))) %>;
 
-    // Regex: hanya huruf (termasuk spasi antar kata), minimal 1 huruf, tidak boleh cuma spasi
     const REGEX_HURUF_SAJA = /^[A-Za-zÀ-ÖØ-öø-ÿ]+( [A-Za-zÀ-ÖØ-öø-ÿ]+)*$/;
 
     function sanitizeHurufInput(input) {
-        // buang semua karakter selain huruf dan spasi
         let val = input.value.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ\s]/g, '');
-        // cegah spasi ganda beruntun & cegah diawali spasi
         val = val.replace(/\s{2,}/g, ' ');
         input.value = val;
     }
@@ -181,7 +181,7 @@
             return false;
         }
 
-        inputNama.value = namaTrim; // pastikan tersimpan tanpa spasi di awal/akhir
+        inputNama.value = namaTrim;
         return true;
     }
 

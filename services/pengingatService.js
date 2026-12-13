@@ -39,7 +39,6 @@ const PESAN_DEFAULT = {
     ]
 };
 
-// Nama lain dari tiap role (setelah dinormalisasi: huruf kecil, tanpa spasi/underscore/strip).
 const ALIAS_ROLE = {
     admin: 'admin',
     superadministrator: 'admin',
@@ -139,7 +138,6 @@ async function kirimPengingatHarian() {
                 continue;
             }
 
-            // Kalau hasil seleksi sudah final, tidak perlu mengingatkan lagi.
             if (await waspasModel.isFinal(p.id_periode)) {
                 console.log(`[PENGINGAT] Periode ${p.tahun_ajaran}: hasil seleksi sudah final, dilewati.`);
                 continue;
@@ -148,7 +146,6 @@ async function kirimPengingatHarian() {
             for (const u of penerima) {
                 const cfg = ambilPesanRole(u.role);
 
-                // Cegah email dobel di hari yang sama (cek tiap jam, restart server, dll).
                 const berhasilKlaim = await pengingatModel.klaimPengingat(p.id_periode, u.id_user, sisaHari);
                 if (!berhasilKlaim) {
                     sudahTerkirim++;
@@ -168,13 +165,12 @@ async function kirimPengingatHarian() {
                     terkirim++;
                     console.log(`[PENGINGAT] Terkirim ke ${u.email} (${cfg.peran}), H-${sisaHari}.`);
                 } catch (err) {
-                    // Gagal kirim: batalkan klaim supaya dicoba lagi di pengecekan berikutnya.
                     gagal++;
                     await pengingatModel.batalkanKlaim(p.id_periode, u.id_user);
                     console.error(`[PENGINGAT] GAGAL kirim ke ${u.email}:`, err.message);
                 }
 
-                await jeda(500); // beri jeda antar email
+                await jeda(500);
             }
         }
 
@@ -199,7 +195,7 @@ function mulaiJadwal() {
         catch (e) { console.error('[PERIODE] Gagal tutup otomatis:', e); }
     }, { timezone: 'Asia/Jakarta' });
 
-    
+
     cron.schedule('0 * * * *', () => { kirimPengingatHarian(); }, { timezone: 'Asia/Jakarta' });
 
 

@@ -18,7 +18,6 @@ function urlLogin(req) {
 
 const akunSiswaController = {
 
-    // POST /akun-siswa/generate
     async generate(req, res) {
         try {
             const periode = await periodeModel.getActivePeriode();
@@ -42,9 +41,6 @@ const akunSiswaController = {
         }
     },
 
-    // POST /akun-siswa/:id_siswa/reset-password
-    // Setelah reset, langsung tampil kartu dengan password baru.
-    // Ditolak setelah finalisasi (dicek di service).
     async resetPassword(req, res) {
         try {
             const periode = await periodeModel.getActivePeriode();
@@ -85,7 +81,6 @@ const akunSiswaController = {
         }
     },
 
-    // GET /akun-siswa/kartu : semua kartu pada periode aktif
     async kartuSemua(req, res) {
         try {
             const periode = await periodeModel.getActivePeriode();
@@ -120,7 +115,6 @@ const akunSiswaController = {
         }
     },
 
-    // GET /akun-siswa/:id/kartu : kartu satu siswa
     async kartuSatu(req, res) {
         try {
             const periode = await periodeModel.getActivePeriode();

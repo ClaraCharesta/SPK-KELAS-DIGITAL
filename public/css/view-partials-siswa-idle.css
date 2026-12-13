@@ -1,0 +1,20 @@
+.idle-overlay {
+        position: fixed; inset: 0; z-index: 99999;
+        background: rgba(11, 37, 69, .6);
+        display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .idle-overlay.tampil { display: flex; }
+    .idle-box {
+        background: #fff; border-radius: 16px; padding: 28px 24px;
+        max-width: 420px; width: 100%; text-align: center;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, .25);
+    }
+    .idle-ikon {
+        width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 14px;
+        background: #fdf1de; color: #b35c00; font-size: 26px;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .idle-box h3 { margin: 0 0 8px; font-size: 18px; color: #0b2545; }
+    .idle-box p { margin: 0 0 18px; font-size: 14px; color: #44505f; line-height: 1.6; }
+    .idle-box strong { color: #b3261e; font-size: 16px; }
+    .idle-aksi { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }

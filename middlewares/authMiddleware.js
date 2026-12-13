@@ -20,8 +20,6 @@ const DASHBOARD_BY_ROLE = {
     kepsek: '/kepsek/dashboard'
 };
 
-// Kalau akun sedang wajib ganti password (habis reset lewat "Lupa Password" atau direset admin),
-// paksa dia tetap di halaman dashboard (biar overlay ganti password muncul) dan blokir akses ke halaman lain.
 const wajibGantiPasswordGuard = (req, res, next) => {
     if (req.session.user && req.session.user.wajibGantiPassword) {
         res.locals.wajibGantiPassword = true;

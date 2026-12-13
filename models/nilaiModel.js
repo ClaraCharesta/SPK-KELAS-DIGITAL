@@ -1,7 +1,6 @@
 const db = require('../config/database');
 const nilaiModel = {
     async getSiswaWithNilaiStatus(id_periode) {
-        // Ambil semua siswa + hitung berapa kriteria yang sudah terisi nilainya
         const [rows] = await db.query(
             `SELECT s.id_siswa, s.nisn, s.nama,
                     COUNT(ns.id_nilai) AS jumlah_terisi,
@@ -67,12 +66,11 @@ const nilaiModel = {
         }
         return { berhasil, gagal, pesanGagal };
     },
-    
+
 
 async upsertNilai(id_siswa, id_kriteria, nilai_mentah, conn = null) {
     const executor = conn || db;
 
-    // Nilai selalu disimpan dengan 2 angka di belakang koma (92 -> 92.00).
     const nilaiAngka = Number(nilai_mentah);
 
     if (!Number.isFinite(nilaiAngka)) {

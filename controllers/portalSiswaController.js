@@ -2,7 +2,6 @@ const bcrypt = require('bcrypt');
 const akunSiswaModel = require('../models/akunSiswaModel');
 const waspasModel = require('../models/waspasModel');
 
-// nama_kriteria harus sama dengan tabel kriteria.
 const PERTANYAAN = [
     {
         key: 'minat',
@@ -67,9 +66,6 @@ const PESAN_ERROR_SIMPAN = {
     NILAI_KRITERIA_TIDAK_VALID: 'Semua pertanyaan wajib dijawab dengan skala 1 sampai 5.'
 };
 
-// ---------------------------------------------------------------------------
-// Helper
-// ---------------------------------------------------------------------------
 function periodeMasihBuka(d) {
     return d.status_periode === 'aktif' && !d.hasil_final;
 }
@@ -86,12 +82,10 @@ function bolehTolak(d) {
         d.status_minat === 'belum_respon';
 }
 
-// Siswa boleh menyatakan setuju hanya jika masih belum merespons.
 function bolehSetuju(d) {
     return bolehTolak(d);
 }
 
-// Semua pertanyaan sudah terjawab?
 function jawabanLengkap(jawaban) {
     return PERTANYAAN.every(function (p) {
         const nilai = jawaban[p.nama_kriteria];
@@ -99,8 +93,6 @@ function jawabanLengkap(jawaban) {
     });
 }
 
-// Siswa sudah menyatakan setuju (berminat) tetapi form belum lengkap:
-// wajib tetap berada di form.
 function wajibLengkapiForm(d, jawaban) {
     return bolehIsiForm(d) &&
         d.status_minat === 'berminat' &&
@@ -135,7 +127,6 @@ function ambilFlash(req) {
     return flash;
 }
 
-// Selalu ambil data segar dari database (tanpa hash password).
 async function ambilDetail(req) {
     const detail = await akunSiswaModel.findDetailByIdSiswa(req.akunSiswa.id_siswa);
 
@@ -145,7 +136,6 @@ async function ambilDetail(req) {
     return aman;
 }
 
-// Halaman form tidak boleh disimpan di cache browser (supaya tombol back/forward tidak menampilkan halaman lama).
 function matikanCache(res) {
     res.set({
         'Cache-Control': 'no-store, no-cache, must-revalidate, private',
@@ -154,12 +144,8 @@ function matikanCache(res) {
     });
 }
 
-// ---------------------------------------------------------------------------
-// Controller
-// ---------------------------------------------------------------------------
 const portalSiswaController = {
 
-    // GET /siswa : beranda sesuai tahap siswa
     async index(req, res) {
         try {
             const d = await ambilDetail(req);
@@ -170,7 +156,6 @@ const portalSiswaController = {
 
             const jawaban = await akunSiswaModel.getJawaban(d.id_siswa, d.id_periode);
 
-            // Sudah setuju tapi form belum lengkap: paksa kembali ke form.
             if (wajibLengkapiForm(d, jawaban)) {
                 return res.redirect('/siswa/form');
             }
@@ -194,9 +179,6 @@ const portalSiswaController = {
         }
     },
 
-    // Dipanggil dari POST /siswa/form saat body berisi aksi=setuju
-    // (siswa menekan "Ya, saya yakin"). Status langsung 'berminat' (mengikat),
-    // lalu diarahkan ke form pertanyaan.
     async setuju(req, res) {
         try {
             const d = await ambilDetail(req);
@@ -205,7 +187,6 @@ const portalSiswaController = {
                 return req.session.destroy(() => res.redirect('/login'));
             }
 
-            // Sudah pernah setuju: langsung ke form (tanpa bertanya lagi).
             if (bolehIsiForm(d) && d.status_minat === 'berminat') {
                 return res.redirect('/siswa/form');
             }
@@ -222,7 +203,6 @@ const portalSiswaController = {
                 return res.redirect('/siswa');
             }
 
-            // Peserta seleksi bertambah, hasil ranking lama tidak valid lagi.
             await waspasModel.invalidateHasilJikaAda(d.id_periode);
 
             return res.redirect('/siswa/form');
@@ -233,7 +213,6 @@ const portalSiswaController = {
         }
     },
 
-    // GET /siswa/form : form pertanyaan skala
     async tampilForm(req, res) {
         try {
             const d = await ambilDetail(req);
@@ -243,7 +222,6 @@ const portalSiswaController = {
                 return res.redirect('/siswa');
             }
 
-            // Belum menyatakan setuju: form belum boleh dibuka.
             if (d.status_minat !== 'berminat') {
                 return res.redirect('/siswa');
             }
@@ -258,7 +236,6 @@ const portalSiswaController = {
                 siswa: d,
                 pertanyaan: PERTANYAAN,
                 jawaban,
-                // Selama form belum lengkap, siswa terkunci di halaman ini.
                 wajibLengkap: !jawabanLengkap(jawaban),
                 error: req.query.error || flash.error || null
             });
@@ -268,10 +245,8 @@ const portalSiswaController = {
         }
     },
 
-    // POST /siswa/form : simpan jawaban (atau proses "setuju" jika aksi=setuju)
     async submitForm(req, res) {
         try {
-            // Tombol "Ya, saya yakin" di beranda mengirim ke sini dengan aksi=setuju.
             if (req.body && req.body.aksi === 'setuju') {
                 return portalSiswaController.setuju(req, res);
             }
@@ -320,7 +295,6 @@ const portalSiswaController = {
         }
     },
 
-    // GET /siswa/tolak : langkah 1
     async tolakLangkah1(req, res) {
         const d = await ambilDetail(req);
 
@@ -338,7 +312,6 @@ const portalSiswaController = {
         });
     },
 
-    // POST /siswa/tolak/langkah-1
     async prosesLangkah1(req, res) {
         const d = await ambilDetail(req);
 
@@ -351,7 +324,6 @@ const portalSiswaController = {
         return res.redirect('/siswa/tolak/langkah-2');
     },
 
-    // GET /siswa/tolak/langkah-2
     async tolakLangkah2(req, res) {
         const d = await ambilDetail(req);
 
@@ -366,7 +338,6 @@ const portalSiswaController = {
         });
     },
 
-    // POST /siswa/tolak/konfirmasi
     async prosesTolak(req, res) {
         try {
             const d = await ambilDetail(req);
@@ -392,8 +363,6 @@ const portalSiswaController = {
         }
     },
 
-    // GET /siswa/ganti-password
-    // Hanya untuk alur wajib ganti password (login pertama / setelah reset operator).
     async tampilGantiPassword(req, res) {
         try {
             const d = await ambilDetail(req);
@@ -402,7 +371,6 @@ const portalSiswaController = {
                 return req.session.destroy(() => res.redirect('/login'));
             }
 
-            // Tidak sedang wajib ganti password: halaman ini tidak tersedia.
             if (!d.wajib_ganti_password) {
                 return res.redirect('/siswa');
             }
@@ -424,15 +392,12 @@ const portalSiswaController = {
         }
     },
 
-    // POST /siswa/ganti-password
     async prosesGantiPassword(req, res) {
         try {
             const d = req.akunSiswa;
             const { password_lama, password_baru, konfirmasi_password } = req.body;
             const kembali = '/siswa/ganti-password';
 
-            // Ganti password mandiri tidak disediakan. Hanya alur wajib yang diizinkan.
-            // Jika lupa password, siswa meminta reset ke operator.
             if (!d || !d.wajib_ganti_password) {
                 setFlash(req, 'error', 'Ganti password mandiri tidak tersedia. Hubungi operator jika perlu mereset akun.');
                 return res.redirect('/siswa');

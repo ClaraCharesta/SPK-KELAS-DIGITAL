@@ -10,7 +10,7 @@
     </div>
 
     <div class="topbar-right">
-        <a href="/profile" class="user-dropdown" style="text-decoration:none;">
+        <a href="/profile" class="user-dropdown u-style-4edeb9e71d">
             <% if (user.foto_profil) { %>
                 <img src="/img/profile/<%= user.foto_profil %>" class="topbar-avatar">
             <% } else { %>
@@ -29,7 +29,6 @@
 </div>
 
 <script>
-    // Toggle sidebar (collapse/expand)
     const hamburgerBtn = document.getElementById('hamburgerBtn');
     const sidebarEl = document.querySelector('.sidebar');
 

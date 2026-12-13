@@ -1,0 +1,129 @@
+{
+  "createdAt": "2026-12-13T00:21:32.299Z",
+  "environment": "Isolated local staging only; app 127.0.0.1:3100, MySQL 127.0.0.1:3307, synthetic data",
+  "disclaimer": "Single-machine measurements. Not a production capacity or security certification.",
+  "checks": [
+    {
+      "name": "session-cookie-flags",
+      "passed": true,
+      "status": 200,
+      "cookieFlags": [
+        "Path=/",
+        "Expires=Sun, 13 Dec 2026 08:23:19 GMT",
+        "HttpOnly",
+        "SameSite=Lax"
+      ]
+    },
+    {
+      "name": "security-response-headers",
+      "passed": true,
+      "headers": {
+        "xPoweredByAbsent": true,
+        "contentTypeNosniff": true,
+        "frameDenied": true,
+        "referrerPolicy": true,
+        "permissionsPolicyPresent": true
+      }
+    },
+    {
+      "name": "csrf-rejection",
+      "passed": true,
+      "status": 403
+    },
+    {
+      "name": "invalid-route-handling",
+      "passed": true,
+      "status": 302,
+      "location": "/login"
+    }
+  ],
+  "profiles": [
+    {
+      "name": "read-baseline",
+      "targets": [
+        "/login"
+      ],
+      "requested": 300,
+      "concurrency": 1,
+      "durationSeconds": 1.97,
+      "requestsPerSecond": 152.57,
+      "failures": 0,
+      "latencyMs": {
+        "min": 4.91,
+        "median": 6.36,
+        "p95": 7.77,
+        "p99": 10.71,
+        "max": 22.28
+      },
+      "errorSamples": [],
+      "passed": true
+    },
+    {
+      "name": "authenticated-mixed-load",
+      "targets": [
+        "/admin/dashboard",
+        "/operator/dashboard",
+        "/kepsek/dashboard"
+      ],
+      "requested": 1800,
+      "concurrency": 30,
+      "durationSeconds": 31.78,
+      "requestsPerSecond": 56.65,
+      "failures": 0,
+      "latencyMs": {
+        "min": 37.06,
+        "median": 402.91,
+        "p95": 1012.56,
+        "p99": 1045.58,
+        "max": 1112.26
+      },
+      "errorSamples": [],
+      "passed": true
+    },
+    {
+      "name": "authenticated-stress-peak",
+      "targets": [
+        "/admin/dashboard",
+        "/operator/dashboard",
+        "/kepsek/dashboard"
+      ],
+      "requested": 4000,
+      "concurrency": 80,
+      "durationSeconds": 68.7,
+      "requestsPerSecond": 58.23,
+      "failures": 0,
+      "latencyMs": {
+        "min": 225.93,
+        "median": 1046.64,
+        "p95": 2604.64,
+        "p99": 2729.25,
+        "max": 2883.12
+      },
+      "errorSamples": [],
+      "passed": true
+    },
+    {
+      "name": "authenticated-soak",
+      "targets": [
+        "/admin/dashboard",
+        "/operator/dashboard",
+        "/kepsek/dashboard"
+      ],
+      "requested": 5847,
+      "concurrency": 15,
+      "durationSeconds": 90.22,
+      "requestsPerSecond": 64.81,
+      "failures": 0,
+      "latencyMs": {
+        "min": 12.4,
+        "median": 62.74,
+        "p95": 200.16,
+        "p99": 218.22,
+        "max": 267.68
+      },
+      "errorSamples": [],
+      "passed": true
+    }
+  ],
+  "passed": true
+}

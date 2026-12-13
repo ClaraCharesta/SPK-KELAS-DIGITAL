@@ -2,7 +2,6 @@ const db = require('../config/database');
 
 const PEKERJAAN_DEFAULT = 'Tidak bekerja';
 
-// Jumlah baris per satu INSERT multi-baris saat import (menjaga kecepatan tanpa melebihi batas paket MySQL).
 const UKURAN_CHUNK_INSERT = 200;
 
 const SQL_INSERT_BANYAK =
@@ -13,7 +12,6 @@ function bersihkan(nilai) {
     return String(nilai === undefined || nilai === null ? '' : nilai).replace(/\s+/g, ' ').trim();
 }
 
-// Status minat yang sudah terisi (siswa sudah merespons / dikonfirmasi operator).
 function minatSudahTerisi(status) {
     return status === 'berminat' || status === 'tidak_berminat';
 }
@@ -84,8 +82,6 @@ const siswaModel = {
         }
     },
 
-    // Hapus satu siswa. DITOLAK jika status minat sudah terisi (berminat / tidak_berminat).
-    // Return: { ok: true } atau { ok: false, alasan: 'SISWA_TIDAK_DITEMUKAN' | 'SUDAH_MERESPONS' }
     async deleteSiswa(id_siswa) {
         const conn = await db.getConnection();
         try {
@@ -125,7 +121,6 @@ const siswaModel = {
         }
     },
 
-    // Hapus banyak siswa. Siswa yang status minatnya sudah terisi OTOMATIS DILEWATI (tidak dihapus).
     async deleteSiswaMassal(daftarId, id_periode) {
         if (!Array.isArray(daftarId) || daftarId.length === 0) {
             return { ok: false, alasan: 'TIDAK_ADA_PILIHAN' };
@@ -205,11 +200,6 @@ const siswaModel = {
         return rows.length > 0;
     },
 
-    // Import massal CEPAT:
-    //  - NISN yang sudah ada diambil SEKALI (bukan 1 query per baris),
-    //  - data dimasukkan dengan INSERT multi-baris per 200 data di dalam transaksi.
-    // Jika satu kelompok gagal (misal bentrok NISN karena input bersamaan), kelompok itu
-    // diulang baris per baris supaya baris yang bermasalah saja yang dilaporkan gagal.
     async bulkInsert(dataArray, id_periode) {
         let berhasil = 0;
         let gagal = 0;
@@ -282,7 +272,6 @@ const siswaModel = {
                 continue;
             }
 
-            // Cadangan: ulangi baris per baris untuk kelompok yang gagal.
             for (const { row, labelBaris, nisnBersih } of potongan) {
                 try {
                     await siswaModel.createSiswa({ ...row, nisn: nisnBersih, id_periode });

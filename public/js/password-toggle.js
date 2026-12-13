@@ -40,7 +40,6 @@
         btn.title = 'Tampilkan password';
         btn.innerHTML = ICON_MATA;
 
-        // Cegah input kehilangan fokus saat ikon ditekan.
         btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
 
         btn.addEventListener('click', function () {

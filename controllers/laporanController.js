@@ -4,11 +4,6 @@ const userModel = require('../models/userModel');
 const { generateLaporanPDF } = require('../utils/pdfGenerator');
 const { hitungWASPAS } = require('../utils/waspasCalculator');
 
-// ================================================================
-// Helper: sisipkan wsm & wpm ke tiap baris hasilRanking dengan
-// menghitung ulang WASPAS dari data siswa/kriteria/bobot periode
-// yang bersangkutan.
-// ================================================================
 async function lengkapiWsmWpm(idPeriode, hasilRanking) {
     if (!hasilRanking || hasilRanking.length === 0) return hasilRanking;
 
@@ -35,11 +30,6 @@ async function lengkapiWsmWpm(idPeriode, hasilRanking) {
     return hasilRanking;
 }
 
-// ================================================================
-// Helper: ambil Kepala Sekolah yang sedang AKTIF (nama + NIP).
-// Dibungkus try/catch supaya laporan tetap bisa dicetak
-// (dengan garis tanda tangan kosong) kalau query-nya gagal.
-// ================================================================
 async function ambilKepsekAktif() {
     try {
         const kepsek = await userModel.getKepsekAktif();
@@ -92,7 +82,6 @@ const laporanController = {
 
             await lengkapiWsmWpm(periode.id_periode, hasilRanking);
 
-            // Nama + NIP Kepala Sekolah yang aktif, dipakai di blok tanda tangan PDF.
             const kepsek = await ambilKepsekAktif();
 
             generateLaporanPDF(res, { periode, hasilRanking, bobotKriteria, kepsek });

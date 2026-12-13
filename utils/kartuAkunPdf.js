@@ -62,7 +62,6 @@ function gambarKartu(doc, x, y, lebar, item) {
     doc.restore();
 }
 
-// Menulis PDF langsung ke response (tidak ada file yang disimpan di server)
 function streamKartuAkunPdf(items, res, namaFile = 'kartu-akun-siswa.pdf') {
     const doc = new PDFDocument({ size: 'A4', margin: MARGIN });
 

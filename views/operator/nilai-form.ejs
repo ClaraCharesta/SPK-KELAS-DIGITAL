@@ -3,40 +3,18 @@
 <head>
     <title><%= terkunci ? 'Nilai: ' : 'Input Nilai: ' %><%= siswa.nama %></title>
     <%- include('../partials/head') %>
-    <style>
-        .nilai-terkunci { font-size:18px; font-weight:700; color:#1f2937; }
-        .nilai-terkunci.kosong { font-weight:400; color:#aaa; }
+    <link rel="stylesheet" href="/css/view-operator-nilai-form.css">
 
-        .input-nilai {
-            width:150px; padding:8px 10px; border:1px solid #ddd; border-radius:6px;
-            font-size:14px; font-family:inherit; outline:none;
-        }
-        .input-nilai:focus { border-color:#1d5fd6; box-shadow:0 0 0 3px rgba(29,95,214,.12); }
-        .input-nilai.salah { border:2px solid #e74c3c; }
-        .input-nilai:disabled { background:#f3f4f6; cursor:not-allowed; }
-
-        .hint-nilai { font-size:11px; color:#999; margin-top:4px; line-height:1.5; }
-        .pesan-field { display:none; font-size:12px; font-weight:600; color:#e74c3c; margin-top:4px; }
-
-        .ringkasan-error-form {
-            display:none; background:#fdecea; color:#b3261e; border:1px solid #f5c2bd;
-            border-radius:10px; padding:12px 16px; margin-bottom:16px; font-size:14px; line-height:1.5;
-        }
-        .ringkasan-error-form ul { margin:8px 0 0; padding-left:20px; font-size:13px; }
-        .ringkasan-error-form li { margin-bottom:3px; }
-    </style>
 </head>
 <body>
 <%
     const bobotOk = (typeof bobotFinal !== 'undefined') ? Boolean(bobotFinal) : false;
 
-    // Akademik & Psikotes: skala 0-100 (2 angka di belakang koma). Kriteria lain: bilangan bulat 1-5.
     const skor100 = function(k) {
         const n = String(k.nama_kriteria || '').toLowerCase();
         return n.indexOf('akademik') !== -1 || n.indexOf('psikotes') !== -1;
     };
 
-    // Skor 0-100 tampil 2 angka di belakang koma (92 -> 92,00). Skala 1-5 tampil bulat.
     const formatNilai = function(v, k) {
         if (v === null || v === undefined || v === '') return null;
         const n = Number(v);
@@ -52,7 +30,7 @@
                 <a href="/operator/nilai" class="back-link"><i class="bi bi-arrow-left"></i> Kembali ke Daftar Siswa</a>
 
                 <% if (terkunci) { %>
-                    <div class="alert" style="background:#fdf1de; color:#b35c00;">
+                    <div class="alert u-style-df7db08184">
                         <i class="bi bi-lock-fill"></i> Hasil seleksi sudah difinalisasi. Nilai terkunci dan hanya bisa dilihat.
                     </div>
                 <% } else if (statusMinat === 'tidak_berminat') { %>
@@ -60,16 +38,16 @@
                         <i class="bi bi-x-circle-fill"></i> Siswa ini menyatakan tidak berminat mengikuti Kelas Digital. Nilai tidak dapat diisi.
                     </div>
                 <% } else if (!bobotOk) { %>
-                    <div class="alert" style="background:#fdf1de; color:#b35c00;">
+                    <div class="alert u-style-df7db08184">
                         <i class="bi bi-exclamation-triangle-fill"></i>
                         Input nilai dinonaktifkan karena <strong>pembobotan FUCOM belum selesai atau belum konsisten</strong>.
-                        Selesaikan di menu <a href="/operator/fucom" style="font-weight:600;">Pembobotan Kriteria</a>.
+                        Selesaikan di menu <a href="/operator/fucom" class="u-style-0b87e9e0af">Pembobotan Kriteria</a>.
                     </div>
                 <% } else if (jumlahBelumRespon > 0) { %>
-                    <div class="alert" style="background:#fdf1de; color:#b35c00;">
+                    <div class="alert u-style-df7db08184">
                         <i class="bi bi-exclamation-triangle-fill"></i>
                         Input nilai dinonaktifkan karena masih ada <strong><%= jumlahBelumRespon %> siswa</strong> yang belum merespons.
-                        Selesaikan di menu <a href="/operator/siswa" style="font-weight:600;">Data Siswa</a>.
+                        Selesaikan di menu <a href="/operator/siswa" class="u-style-0b87e9e0af">Data Siswa</a>.
                     </div>
                 <% } %>
 
@@ -82,16 +60,15 @@
 
                 <div class="panel">
                     <div class="panel-header">
-                        <div class="stat-icon icon-blue" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-person-fill"></i></div>
+                        <div class="stat-icon icon-blue u-style-fef8f8f8f0"><i class="bi bi-person-fill"></i></div>
                         <div>
                             <h3><%= siswa.nama %></h3>
-                            <p style="font-size:13px; color:#888;">NISN: <%= siswa.nisn %></p>
+                            <p class="u-style-b7509cca4f">NISN: <%= siswa.nisn %></p>
                         </div>
                     </div>
 
                     <% if (terkunci) { %>
 
-                        <!-- Mode terkunci: nilai ditampilkan sebagai teks (tanpa input) -->
                         <table class="data-table">
                             <thead>
                                 <tr><th>Kriteria</th><th>Jenis</th><th>Nilai</th></tr>
@@ -127,7 +104,7 @@
 
                         <div id="ringkasanErrorForm" class="ringkasan-error-form" role="alert"></div>
 
-                        <form action="/operator/nilai/<%= siswa.id_siswa %>/save" method="POST" id="formNilai" novalidate>
+                        <form action="/operator/nilai/<%= siswa.id_siswa %>/save" method="POST" id="formNilai" novalidate><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                             <table class="data-table">
                                 <thead>
                                     <tr><th>Kriteria</th><th>Jenis</th><th>Nilai</th></tr>
@@ -171,12 +148,12 @@
                             </table>
 
                             <% if (bolehIsi) { %>
-                                <div class="modal-footer" style="margin-top:20px;">
+                                <div class="modal-footer u-style-9eb125f52f">
                                     <button type="submit" class="btn-primary"><i class="bi bi-save-fill"></i> Simpan Semua Nilai</button>
                                 </div>
                             <% } else { %>
-                                <div class="modal-footer" style="margin-top:20px;">
-                                    <button type="button" class="btn-primary" disabled style="opacity:.5; cursor:not-allowed;">
+                                <div class="modal-footer u-style-9eb125f52f">
+                                    <button type="button" class="btn-primary u-style-4f87b55c7c" disabled>
                                         <i class="bi bi-lock-fill"></i> Simpan Semua Nilai
                                     </button>
                                 </div>

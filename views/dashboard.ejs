@@ -3,10 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <title>Dashboard</title>
+    <link rel="stylesheet" href="/css/view-style-utilities.css">
 </head>
-<body style="font-family: sans-serif; padding: 40px;">
+<body class="u-style-07ea967272">
     <h1>Selamat datang, <%= user.nama %>!</h1>
     <p>Role Anda: <strong><%= user.role %></strong></p>
-    <a href="/logout">Logout</a>
+    <form action="/logout" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit">Logout</button></form>
 </body>
 </html>

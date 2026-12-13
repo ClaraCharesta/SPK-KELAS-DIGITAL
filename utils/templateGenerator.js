@@ -1,13 +1,9 @@
 const ExcelJS = require('exceljs');
 
-const MAX_BARIS_TEMPLATE = 500; // jumlah baris kosong yang disiapkan untuk diisi + dropdown (template siswa)
+const MAX_BARIS_TEMPLATE = 500;
 
-// Password proteksi sheet nilai (supaya sel terkunci tidak bisa diubah sembarangan lewat Excel).
-// Catatan: pengaman utama tetap di server (importNilai & saveNilai), proteksi Excel hanya lapisan tambahan.
 const PASSWORD_PROTEKSI_NILAI = 'nilai-siswa-terkunci';
 
-// Kriteria yang diisi SISWA lewat form minat:
-// minat, kepemilikan perangkat, kondisi ekonomi keluarga, kemampuan komputer.
 const KATA_KUNCI_KRITERIA_SISWA = ['minat', 'perangkat', 'ekonomi', 'komputer'];
 
 function isKriteriaIsianSiswa(namaKriteria) {
@@ -15,7 +11,6 @@ function isKriteriaIsianSiswa(namaKriteria) {
     return KATA_KUNCI_KRITERIA_SISWA.some(kata => n.includes(kata));
 }
 
-// Apakah sebuah nilai (dari database) sudah terisi.
 function adaNilai(v) {
     return v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
 }
@@ -31,8 +26,6 @@ async function generateTemplateSiswa(res) {
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet('Template Siswa');
 
-    // Nama kolom TIDAK BOLEH diubah: dibaca persis oleh proses import.
-    // (Ejaan "PEKERJAAAN AYAH" dengan tiga A memang disengaja, sesuai yang dibaca controller.)
     const headers = ['NISN', 'NAMA SISWA', 'JENIS KELAMIN SISWA', 'ASAL SEKOLAH', 'PEKERJAAAN AYAH', 'PEKERJAAN IBU', 'APAKAH ANANDA PENERIMA PIP / PKH'];
     sheet.addRow(headers);
 
@@ -42,7 +35,6 @@ async function generateTemplateSiswa(res) {
         cell.font = { bold: true, color: { argb: 'FF0B2545' } };
         cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
         if (colNumber === 1) {
-            // Kolom NISN dikuning-in biar mencolok
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF200' } };
         } else {
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE3EDFD' } };
@@ -58,11 +50,7 @@ async function generateTemplateSiswa(res) {
         { width: 18 }, { width: 32 }, { width: 20 }, { width: 26 }, { width: 22 }, { width: 22 }, { width: 32 }
     ];
 
-    // Tidak ada baris contoh di sheet ini: semua baris di bawah header kosong dan siap diisi,
-    // jadi jumlah data yang masuk persis sama dengan jumlah baris yang kamu isi.
-    // Contoh pengisian ada di sheet "Petunjuk Pengisian".
     for (let i = 2; i <= MAX_BARIS_TEMPLATE + 1; i++) {
-        // NISN: format TEKS ("@") supaya 0 di depan tetap ada, dan harus tepat 10 karakter.
         const sel = sheet.getCell(`A${i}`);
         sel.numFmt = '@';
         sel.alignment = { horizontal: 'left' };
@@ -80,7 +68,6 @@ async function generateTemplateSiswa(res) {
             error: 'NISN harus tepat 10 digit angka (contoh: 0095924661).'
         };
 
-        // Nama, sekolah, pekerjaan: teks biasa.
         ['B', 'D', 'E', 'F'].forEach(kolom => {
             sheet.getCell(`${kolom}${i}`).numFmt = '@';
         });
@@ -111,8 +98,6 @@ async function generateTemplateSiswa(res) {
 
     sheet.views = [{ state: 'frozen', ySplit: 1 }];
 
-    // ==== SHEET KEDUA: PETUNJUK PENGISIAN ====
-    // Sheet TERPISAH agar header di sheet utama tetap di baris 1 (import membaca header dari baris pertama).
     const petunjuk = workbook.addWorksheet('Petunjuk Pengisian');
     petunjuk.columns = [{ width: 3 }, { width: 95 }];
     const isiPetunjuk = [
@@ -163,16 +148,15 @@ async function generateTemplateNilai(res, siswaList, kriteriaList) {
         cell.font = { bold: true, color: { argb: 'FF0B2545' } };
         cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
         if (colNumber === 1) {
-            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF200' } }; // NISN kuning
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF200' } };
         } else if (colNumber === 2) {
-            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } }; // Nama abu-abu (referensi saja)
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } };
         } else {
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE3EDFD' } };
         }
         cell.border = GARIS_TIPIS('FFB0B0B0');
     });
 
-    // Catatan pada header kriteria isian siswa.
     kriteriaList.forEach((k, idx) => {
         if (isKriteriaIsianSiswa(k.nama_kriteria)) {
             headerRow.getCell(3 + idx).note =
@@ -186,18 +170,13 @@ async function generateTemplateNilai(res, siswaList, kriteriaList) {
         ...kriteriaList.map(() => ({ width: 22 }))
     ];
 
-    // Skala tiap kolom kriteria (samakan logikanya dengan validasi di importNilai)
-    // "akademik"/"psikotes" => skala 0-100 (boleh desimal, 2 angka di belakang koma)
-    // lainnya => skala 1-5 (bilangan bulat saja)
     const skalaPerKriteria = kriteriaList.map(k => {
         const namaLower = String(k.nama_kriteria || '').toLowerCase();
         const isSkor100 = namaLower.indexOf('akademik') !== -1 || namaLower.indexOf('psikotes') !== -1;
         return isSkor100 ? { min: 0, max: 100, tipe: 'decimal' } : { min: 1, max: 5, tipe: 'whole' };
     });
 
-    // Baris per siswa; NISN dikirim sebagai TEKS agar angka 0 di depan tetap ada.
-    // Selain itu dicatat sel mana saja yang TERKUNCI (isian siswa yang sudah terisi).
-    const peta = []; // peta[i][idx] = true jika sel nilai terkunci
+    const peta = [];
     siswaList.forEach((s, i) => {
         const row = [String(s.nisn === undefined || s.nisn === null ? '' : s.nisn), s.nama];
         const kunciBaris = [];
@@ -212,7 +191,6 @@ async function generateTemplateNilai(res, siswaList, kriteriaList) {
             }
             row.push(nilai);
 
-            // Terkunci: kriteria isian siswa DAN sudah ada nilainya.
             kunciBaris.push(isKriteriaIsianSiswa(k.nama_kriteria) && adaNilai(mentah));
         });
 
@@ -227,13 +205,12 @@ async function generateTemplateNilai(res, siswaList, kriteriaList) {
 
     const totalBarisData = siswaList.length;
 
-    // Kolom NISN berformat teks agar angka 0 di depan tetap ada.
     for (let i = 2; i <= totalBarisData + 1; i++) {
         sheet.getCell(`A${i}`).numFmt = '@';
     }
 
     kriteriaList.forEach((k, idx) => {
-        const kolomHuruf = kolomKeHuruf(3 + idx); // kriteria mulai kolom ke-3 (C)
+        const kolomHuruf = kolomKeHuruf(3 + idx);
         const skala = skalaPerKriteria[idx];
         const isBulat = skala.tipe === 'whole';
 
@@ -245,14 +222,12 @@ async function generateTemplateNilai(res, siswaList, kriteriaList) {
             cell.alignment = { horizontal: 'center' };
 
             if (terkunci) {
-                // Nilai isian siswa: abu-abu, terkunci, tanpa validasi (tidak boleh diubah).
                 cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEDEDED' } };
                 cell.font = { color: { argb: 'FF777777' } };
                 cell.protection = { locked: true };
                 continue;
             }
 
-            // Sel yang boleh diisi operator.
             cell.protection = { locked: false };
 
             if (isBulat) {
@@ -289,16 +264,13 @@ async function generateTemplateNilai(res, siswaList, kriteriaList) {
 
     sheet.views = [{ state: 'frozen', ySplit: 1 }];
 
-    // Proteksi sheet: NISN, nama, header, dan nilai isian siswa terkunci.
-    // Hanya sel nilai yang boleh diisi operator yang terbuka.
     await sheet.protect(PASSWORD_PROTEKSI_NILAI, {
         selectLockedCells: true,
         selectUnlockedCells: true,
-        formatColumns: false, // boleh melebarkan kolom
-        formatRows: false     // boleh mengubah tinggi baris
+        formatColumns: false,
+        formatRows: false
     });
 
-    // ==== SHEET KEDUA: PETUNJUK PENGISIAN ====
     const petunjuk = workbook.addWorksheet('Petunjuk Pengisian');
     petunjuk.columns = [{ width: 3 }, { width: 95 }];
     const daftarSkalaText = kriteriaList.map((k, idx) => {
@@ -340,7 +312,6 @@ async function generateTemplateNilai(res, siswaList, kriteriaList) {
     res.end();
 }
 
-// Helper: ubah nomor kolom (1, 2, 3, ...) jadi huruf kolom Excel (A, B, C, ...)
 function kolomKeHuruf(nomorKolom) {
     let huruf = '';
     let n = nomorKolom;

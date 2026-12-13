@@ -3,74 +3,13 @@
 <head>
     <title>Input Nilai Siswa</title>
     <%- include('../partials/head') %>
-    <style>
-        .badge-st { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; white-space:nowrap; }
-        .badge-st.berminat { background:#e2f8ea; color:#1e8449; }
-        .badge-st.belum_respon { background:#fdf1de; color:#b35c00; }
-        .badge-st.tidak_berminat { background:#fde8e8; color:#b3261e; }
-        .badge-st.tanpa_akun { background:#eceff3; color:#5b6573; }
-        .btn-nonaktif { opacity:.45; cursor:not-allowed !important; pointer-events:none; }
+    <link rel="stylesheet" href="/css/view-operator-nilai.css">
 
-        .table-scroll-x { overflow-x:auto; }
-        .sel-nilai { text-align:center; font-weight:600; white-space:nowrap; }
-        .sel-nilai.kosong { color:#aaa; font-weight:400; }
-        .teks-kunci { color:#8a6d3b; font-size:12px; white-space:nowrap; }
-
-        /* ===== Pencarian & filter ===== */
-        .toolbar-nilai { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:6px; }
-        .cari-wrap { position:relative; flex:1; min-width:240px; max-width:400px; }
-        .cari-wrap > i.bi-search { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:#9aa5b8; font-size:14px; pointer-events:none; }
-        .cari-wrap input {
-            width:100%; padding:10px 34px 10px 36px; border:1px solid #ddd; border-radius:8px;
-            font-size:14px; outline:none; font-family:inherit;
-        }
-        .cari-wrap input:focus { border-color:#1d5fd6; box-shadow:0 0 0 3px rgba(29,95,214,.12); }
-        .btn-bersih-cari {
-            position:absolute; right:6px; top:50%; transform:translateY(-50%);
-            background:none; border:none; font-size:20px; line-height:1; color:#9aa5b8; cursor:pointer; padding:2px 8px;
-        }
-        .btn-bersih-cari:hover { color:#e74c3c; }
-        .toolbar-nilai select {
-            padding:10px 12px; border:1px solid #ddd; border-radius:8px; font-size:14px;
-            background:#fff; outline:none; font-family:inherit;
-        }
-        .toolbar-nilai select:focus { border-color:#1d5fd6; }
-        .info-hitung-nilai { font-size:13px; color:#667; }
-        .hint-cari { font-size:12px; color:#9aa5b8; margin-bottom:14px; }
-        .cari-kecil { margin-bottom:10px; max-width:340px; }
-        .cari-kecil input { padding-top:8px; padding-bottom:8px; }
-
-        /* ===== Pesan hasil import (ringkasan + rincian) ===== */
-        .alert-import {
-            display:flex; align-items:flex-start; gap:10px;
-            padding:14px 16px; border-radius:10px; margin-bottom:15px;
-            font-size:14px; line-height:1.5;
-        }
-        .alert-import > i { font-size:18px; flex-shrink:0; margin-top:1px; }
-        .alert-import.sukses { background:#e2f8ea; color:#1e8449; }
-        .alert-import.sebagian { background:#fdf1de; color:#b35c00; }
-        .alert-import.error { background:#fdecea; color:#b3261e; }
-        .alert-isi { flex:1; min-width:0; }
-        .rincian-pesan { margin-top:10px; }
-        .rincian-pesan summary { cursor:pointer; font-weight:600; font-size:13px; user-select:none; }
-        .rincian-judul { margin-top:12px; font-weight:700; font-size:13px; }
-        .rincian-pesan ul {
-            margin:6px 0 0; padding-left:20px; max-height:240px; overflow-y:auto;
-            font-size:13px; line-height:1.5;
-        }
-        .rincian-pesan li { margin-bottom:4px; word-break:break-word; }
-        .info-format {
-            background:#f4f8ff; border:1px solid #d9e6fb; color:#334; border-radius:8px;
-            padding:10px 12px; font-size:12.5px; line-height:1.6; margin-bottom:14px;
-        }
-    </style>
 </head>
 <body>
 <%
     const belumRespon = Number(typeof jumlahBelumRespon !== 'undefined' ? jumlahBelumRespon : 0);
 
-    // Input nilai TIDAK berhubungan dengan FUCOM.
-    // Aktif jika sudah ada data siswa DAN tidak ada lagi siswa yang belum merespons.
     const adaSiswa = Array.isArray(siswaList) && siswaList.length > 0;
     const terblokir = !terkunci && (!adaSiswa || belumRespon > 0);
     const alasanBlokir = !adaSiswa
@@ -81,7 +20,6 @@
     const petaNilai = (typeof nilaiMap !== 'undefined' && nilaiMap) ? nilaiMap : {};
     const hasilImport = (typeof pesanImport !== 'undefined' && pesanImport) ? pesanImport : null;
 
-    // Setelah finalisasi, nilai tiap kriteria ditampilkan di tabel (hanya baca).
     const tampilNilai = !!terkunci && daftarKriteria.length > 0;
     const jumlahKolom = 6 + (tampilNilai ? daftarKriteria.length : 0);
 
@@ -92,13 +30,11 @@
         return !terkunci && !terblokir && s.status_minat !== 'tidak_berminat';
     };
 
-    // Akademik & Psikotes: skala 0-100 (2 angka di belakang koma). Kriteria lain: bilangan bulat 1-5.
     const skor100 = function(k) {
         const n = String(k.nama_kriteria || '').toLowerCase();
         return n.indexOf('akademik') !== -1 || n.indexOf('psikotes') !== -1;
     };
 
-    // Skor 0-100 tampil 2 angka di belakang koma (92 -> 92,00). Skala 1-5 tampil bulat.
     const formatNilaiKriteria = function(v, k) {
         if (v === null || v === undefined || v === '') return null;
         const n = Number(v);
@@ -122,16 +58,16 @@
             <%- include('../partials/topbar', { user: user, pageTitle: pageTitle }) %>
             <div class="content-wrapper">
 
-                <div class="panel" style="background:#f4f8ff;">
-                    <div class="panel-header-row" style="cursor:pointer;" onclick="document.getElementById('tutorialNilai').classList.toggle('show')">
+                <div class="panel u-style-ae23e2936f">
+                    <div class="panel-header-row u-style-63d058f849" onclick="document.getElementById('tutorialNilai').classList.toggle('show')">
                         <div class="panel-header">
-                            <div class="stat-icon icon-blue" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-question-circle-fill"></i></div>
+                            <div class="stat-icon icon-blue u-style-fef8f8f8f0"><i class="bi bi-question-circle-fill"></i></div>
                             <h3>Cara Mengisi Nilai Siswa</h3>
                         </div>
                         <i class="bi bi-chevron-down"></i>
                     </div>
                     <div id="tutorialNilai" class="tutorial-content">
-                        <ol style="padding-left:20px; font-size:14px; color:#333; line-height:1.8;">
+                        <ol class="u-style-b2c6e75dab">
                             <li>Pastikan <strong>data siswa sudah ada</strong> di menu Data Siswa.</li>
                             <li>Pastikan <strong>tidak ada siswa yang Belum merespons</strong>. Selesaikan di menu Data Siswa (operator dapat mengubah statusnya menjadi Berminat atau Tidak berminat).</li>
                             <li>Klik <strong>Unduh Template</strong>, isi nilai sesuai NISN, lalu <strong>Import Nilai (Excel)</strong>. Atau klik ikon pensil untuk mengisi satu per satu.</li>
@@ -150,21 +86,21 @@
                 </div>
 
                 <% if (terkunci) { %>
-                    <div class="alert" style="background:#fdf1de; color:#b35c00; margin-bottom:15px;">
+                    <div class="alert u-style-8419b5ba1c">
                         <i class="bi bi-lock-fill"></i> Hasil seleksi sudah difinalisasi. Seluruh nilai terkunci dan hanya bisa dilihat di tabel.
                     </div>
                 <% } else if (!adaSiswa) { %>
-                    <div class="alert" style="background:#fdf1de; color:#b35c00; margin-bottom:15px;">
+                    <div class="alert u-style-8419b5ba1c">
                         <i class="bi bi-exclamation-triangle-fill"></i>
                         Import nilai dan input nilai dinonaktifkan karena <strong>belum ada data siswa</strong>.
-                        Tambahkan di menu <a href="/operator/siswa" style="font-weight:600;">Data Siswa</a>.
+                        Tambahkan di menu <a href="/operator/siswa" class="u-style-0b87e9e0af">Data Siswa</a>.
                     </div>
                 <% } else if (belumRespon > 0) { %>
-                    <div class="alert" style="background:#fdf1de; color:#b35c00; margin-bottom:15px;">
+                    <div class="alert u-style-8419b5ba1c">
                         <i class="bi bi-exclamation-triangle-fill"></i>
                         Import nilai dan input nilai dinonaktifkan karena masih ada
                         <strong><%= belumRespon %> siswa</strong> yang belum merespons.
-                        Selesaikan di menu <a href="/operator/siswa" style="font-weight:600;">Data Siswa</a>.
+                        Selesaikan di menu <a href="/operator/siswa" class="u-style-0b87e9e0af">Data Siswa</a>.
                     </div>
                 <% } %>
 
@@ -204,15 +140,15 @@
                 <% } %>
 
                 <% if (belumLengkap.length > 0) { %>
-                <div class="panel" style="border-left:4px solid #e67e22;">
-                    <div class="panel-header-row" style="cursor:pointer;" onclick="toggleBelumLengkap()">
+                <div class="panel u-style-dcd90d5047">
+                    <div class="panel-header-row u-style-63d058f849" onclick="toggleBelumLengkap()">
                         <div class="panel-header">
-                            <div class="stat-icon icon-orange" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-exclamation-triangle-fill"></i></div>
+                            <div class="stat-icon icon-orange u-style-fef8f8f8f0"><i class="bi bi-exclamation-triangle-fill"></i></div>
                             <h3>Siswa Belum Lengkap Nilai (<%= belumLengkap.length %>)</h3>
                         </div>
                         <i class="bi bi-chevron-down" id="iconBelumLengkap"></i>
                     </div>
-                    <div id="belumLengkapContent" style="display:none; max-height:420px; overflow-y:auto; margin-top:10px;">
+                    <div id="belumLengkapContent" class="u-style-d79eb04d2a">
                         <div class="cari-wrap cari-kecil">
                             <i class="bi bi-search"></i>
                             <input type="text" id="cariBelumLengkap" placeholder="Cari NISN atau nama..." autocomplete="off">
@@ -238,7 +174,7 @@
                                         </td>
                                     </tr>
                                 <% }); %>
-                                <tr id="barisKosongBL" style="display:none;">
+                                <tr id="barisKosongBL" class="u-style-c8be1ccba6">
                                     <td colspan="4" class="empty-state">Tidak ada siswa yang cocok dengan pencarian.</td>
                                 </tr>
                             </tbody>
@@ -250,17 +186,17 @@
                 <div class="panel">
                     <div class="panel-header-row">
                         <div class="panel-header">
-                            <div class="stat-icon icon-blue" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-pencil-square"></i></div>
+                            <div class="stat-icon icon-blue u-style-fef8f8f8f0"><i class="bi bi-pencil-square"></i></div>
                             <h3><%= terkunci ? 'Nilai Siswa per Kriteria (Terkunci)' : 'Input Nilai Siswa per Kriteria' %></h3>
                         </div>
-                        <div style="display:flex; gap:10px;">
-                            <a href="/operator/nilai/template" class="btn-secondary" style="text-decoration:none; display:flex; align-items:center; gap:6px;">
+                        <div class="u-style-48b1cc7758">
+                            <a href="/operator/nilai/template" class="btn-secondary u-style-9130cbb5ce">
                                 <i class="bi bi-download"></i> Unduh Template
                             </a>
                             <% if (!terkunci) { %>
                                 <% if (terblokir) { %>
-                                    <button type="button" class="btn-primary" disabled
-                                            style="opacity:.5; cursor:not-allowed;"
+                                    <button type="button" class="btn-primary u-style-4f87b55c7c" disabled
+
                                             title="<%= alasanBlokir %>">
                                         <i class="bi bi-file-earmark-excel-fill"></i> Import Nilai (Excel)
                                     </button>
@@ -273,12 +209,11 @@
                         </div>
                     </div>
 
-                    <!-- Pencarian & filter -->
                     <div class="toolbar-nilai">
                         <div class="cari-wrap">
                             <i class="bi bi-search"></i>
                             <input type="text" id="cariNilai" placeholder="Cari NISN atau nama siswa..." autocomplete="off" inputmode="search" aria-label="Cari NISN atau nama siswa">
-                            <button type="button" id="bersihCari" class="btn-bersih-cari" title="Bersihkan pencarian" aria-label="Bersihkan pencarian" style="display:none;">&times;</button>
+                            <button type="button" id="bersihCari" class="btn-bersih-cari u-style-c8be1ccba6" title="Bersihkan pencarian" aria-label="Bersihkan pencarian">&times;</button>
                         </div>
 
                         <select id="filterKelengkapan" aria-label="Filter kelengkapan nilai">
@@ -310,7 +245,7 @@
                                     <th>Kelengkapan Nilai</th>
                                     <% if (tampilNilai) { %>
                                         <% daftarKriteria.forEach(function(k) { %>
-                                            <th style="text-align:center;"><%= k.nama_kriteria || k.id_kriteria %></th>
+                                            <th class="u-style-dac4fe6c9b"><%= k.nama_kriteria || k.id_kriteria %></th>
                                         <% }); %>
                                     <% } %>
                                     <th>Aksi</th>
@@ -356,7 +291,7 @@
                                             <% if (terkunci) { %>
                                                 <span class="teks-kunci"><i class="bi bi-lock-fill"></i> Terkunci</span>
                                             <% } else if (s.status_minat === 'tidak_berminat') { %>
-                                                <span style="color:#999; font-size:12px;">Tidak ikut</span>
+                                                <span class="u-style-360c6fdb5b">Tidak ikut</span>
                                             <% } else if (terblokir) { %>
                                                 <span class="btn-icon btn-nonaktif" title="<%= alasanBlokir %>">
                                                     <i class="bi bi-pencil-square"></i>
@@ -368,7 +303,7 @@
                                     </tr>
                                 <% }); %>
 
-                                <tr id="barisKosongNilai" style="display:none;">
+                                <tr id="barisKosongNilai" class="u-style-c8be1ccba6">
                                     <td colspan="<%= jumlahKolom %>" class="empty-state">Tidak ada siswa yang cocok dengan pencarian atau filter.</td>
                                 </tr>
                             </tbody>
@@ -388,8 +323,8 @@
                 <h3><i class="bi bi-file-earmark-excel-fill"></i> Import Nilai dari Excel</h3>
                 <button type="button" class="modal-close" onclick="document.getElementById('modalImportNilai').style.display='none'">&times;</button>
             </div>
-            <form action="/operator/nilai/import" method="POST" enctype="multipart/form-data">
-                <p style="font-size:13px; color:#777; margin-bottom:12px;">
+            <form action="/operator/nilai/import" method="POST" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <p class="u-style-f979cc4387">
                     Nilai dicocokkan berdasarkan kolom <strong>NISN</strong>.
                     Siswa yang tidak berminat dilewati.
                 </p>
@@ -418,7 +353,6 @@
             icon.classList.toggle('bi-chevron-up');
         }
 
-        // ===== Pencarian & filter tabel utama =====
         (function () {
             const input = document.getElementById('cariNilai');
             if (!input) return;
@@ -474,7 +408,6 @@
                 });
             }
 
-            // Enter: jika hanya satu siswa yang tampil dan bisa diisi, langsung buka form nilainya.
             input.addEventListener('keydown', function (e) {
                 if (e.key !== 'Enter') return;
                 e.preventDefault();
@@ -486,16 +419,14 @@
                 if (link) window.location.href = link.getAttribute('href');
             });
 
-            // Dukungan tautan, contoh: /operator/nilai?q=0095924661
             try {
                 const q = new URLSearchParams(window.location.search).get('q');
                 if (q) input.value = q;
-            } catch (e) { /* abaikan */ }
+            } catch (e) {}
 
             terapkan();
         })();
 
-        // ===== Pencarian di panel "Siswa Belum Lengkap Nilai" =====
         (function () {
             const input = document.getElementById('cariBelumLengkap');
             if (!input) return;

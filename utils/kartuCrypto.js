@@ -1,7 +1,6 @@
 
 const crypto = require('crypto');
 
-// Kunci harus 32 byte atau 64 karakter hex dari file .env
 const keyHex = process.env.KARTU_KEY || '';
 
 if (!/^[0-9a-fA-F]{64}$/.test(keyHex)) {

@@ -9,9 +9,9 @@ const dashboardModel = {
             'SELECT COUNT(*) AS totalKriteria FROM kriteria WHERE id_periode = ?', [id_periode]
         );
         const [[{ kriteriaTerisi }]] = await db.query(
-            `SELECT COUNT(DISTINCT ns.id_siswa) AS kriteriaTerisi 
-             FROM nilai_siswa ns 
-             JOIN siswa s ON ns.id_siswa = s.id_siswa 
+            `SELECT COUNT(DISTINCT ns.id_siswa) AS kriteriaTerisi
+             FROM nilai_siswa ns
+             JOIN siswa s ON ns.id_siswa = s.id_siswa
              WHERE s.id_periode = ?`, [id_periode]
         );
         const [[bobot]] = await db.query(
@@ -52,7 +52,6 @@ const dashboardModel = {
         };
     },
 
-    // Dipakai untuk chart — pakai periode TERAKHIR (bukan cuma yang aktif), supaya tetap tampil walau ditutup
     async getChartData(id_periode) {
         if (!id_periode) {
             return {
@@ -92,7 +91,7 @@ const dashboardModel = {
 
     async getRiwayatAntarPeriode() {
         const [rows] = await db.query(`
-            SELECT 
+            SELECT
                 p.id_periode,
                 p.tahun_ajaran,
                 p.status_periode,
@@ -108,13 +107,7 @@ const dashboardModel = {
         return rows;
     },
 
-    // ======================================================================
-    // BARU: data mentah untuk bagian "Progres Periode Berjalan" di dashboard operator.
-    // Hanya membaca data (SELECT), tidak mengubah apa pun.
-    // "Peserta" = siswa yang status minatnya 'berminat'.
-    // ======================================================================
     async getProgresPeriode(id_periode) {
-        // Kelengkapan nilai per kriteria (dihitung dari peserta berminat saja)
         const [kriteriaRows] = await db.query(
             `SELECT k.id_kriteria, k.nama_kriteria, k.jenis,
                     (SELECT COUNT(*)
@@ -138,7 +131,6 @@ const dashboardModel = {
             terisi: Number(r.terisi) || 0
         }));
 
-        // Bobot FUCOM yang tersimpan
         const [bobot] = await db.query(
             `SELECT k.nama_kriteria, bk.nilai_bobot, bk.nilai_dfc
              FROM bobot_kriteria bk
@@ -158,7 +150,6 @@ const dashboardModel = {
             [id_periode]
         );
 
-        // Akun aktif yang belum pernah login / belum mengganti password awal
         const [[akun]] = await db.query(
             `SELECT
                 SUM(CASE WHEN a.last_login IS NULL THEN 1 ELSE 0 END) AS belumLogin,
@@ -169,7 +160,6 @@ const dashboardModel = {
             [id_periode]
         );
 
-        // Jumlah kriteria yang sudah terisi untuk tiap siswa
         const [nilaiRows] = await db.query(
             `SELECT ns.id_siswa, COUNT(DISTINCT ns.id_kriteria) AS terisi
              FROM nilai_siswa ns

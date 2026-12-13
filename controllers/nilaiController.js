@@ -12,45 +12,35 @@ const { cekTerkunci } = require('../utils/lockHelper');
 const { isPeriodeSudahMulai, pesanBelumMulai } = require('../utils/periodeHelper');
 const { cekBobotFinal } = require('../utils/bobotHelper');
 
-// Input nilai TIDAK berhubungan dengan FUCOM.
-// Syaratnya: sudah ada data siswa dan tidak ada siswa yang masih "Belum merespons".
 const PESAN_BELUM_ADA_SISWA =
     'Input nilai belum dapat dilakukan karena belum ada data siswa. ' +
     'Tambahkan data siswa terlebih dahulu di menu Data Siswa.';
 
-// Teks nilai hanya boleh angka murni: digit, lalu (opsional) satu tanda koma atau titik beserta desimalnya.
-// Koma dan titik sama-sama diterima sebagai pemisah desimal. Menolak huruf, minus, dan notasi seperti "1e2".
 const REGEX_ANGKA_NILAI = /^(\d+([.,]\d*)?|[.,]\d+)$/;
 
 const BATAS_RINCIAN_PER_KELOMPOK = 200;
 
 function hapusFileUpload(req) {
     if (req.file && req.file.path && fs.existsSync(req.file.path)) {
-        try { fs.unlinkSync(req.file.path); } catch (e) { /* abaikan */ }
+        try { fs.unlinkSync(req.file.path); } catch (e) {}
     }
 }
 
-// Akademik & Psikotes: skala 0-100 (boleh desimal). Kriteria lain: bilangan bulat 1-5.
 function skalaKriteria(nama) {
     const n = String(nama || '').toLowerCase();
     const isSkor100 = n.includes('akademik') || n.includes('psikotes');
     return { isSkor100, minVal: isSkor100 ? 0 : 1, maxVal: isSkor100 ? 100 : 5 };
 }
 
-// Bulatkan ke 2 angka di belakang koma.
 function bulatkanDuaDesimal(n) {
     return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
-// Hapus spasi biasa, spasi non-breaking, dan zero-width space dari teks nilai.
 function bersihkanTeksNilai(raw) {
     if (raw === undefined || raw === null) return '';
     return String(raw).replace(/[\s\u00A0\u200B]/g, '');
 }
 
-// Baca satu nilai dari form atau Excel.
-// Menerima angka dengan koma maupun titik sebagai pemisah desimal.
-// Hasil: { ok: true, nilai } atau { ok: false, kosong?, alasan }.
 function parseNilai(raw, skala) {
     const { isSkor100 } = skala;
     let nilai;
@@ -116,19 +106,16 @@ function parseNilai(raw, skala) {
     return { ok: true, nilai: bulatkanDuaDesimal(nilai) };
 }
 
-// Apakah nilai di file sama dengan nilai yang sudah tersimpan (toleransi pembulatan 2 desimal).
 function nilaiSama(lama, baru) {
     return Math.abs(Number(lama) - Number(baru)) < 0.005;
 }
 
-// Tampilan nilai untuk pesan rincian.
 function tampilNilaiPesan(v) {
     const n = Number(v);
     if (!Number.isFinite(n)) return String(v);
     return Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ',');
 }
 
-// Ambil nilai yang sudah tersimpan untuk satu siswa: Map(id_kriteria -> nilai_mentah).
 async function ambilNilaiLamaSiswa(id_siswa, executor) {
     const [rows] = await (executor || db).query(
         'SELECT id_kriteria, nilai_mentah FROM nilai_siswa WHERE id_siswa = ?',
@@ -156,7 +143,6 @@ function potongDaftar(items, batas) {
     return dipotong;
 }
 
-// Simpan pesan hasil import (ringkasan + rincian) ke session, lalu arahkan ke halaman nilai.
 function simpanFlashDanRedirect(req, res, tipe, ringkasan, kelompok) {
     const bersih = (kelompok || [])
         .filter(g => g.items.length > 0)
@@ -182,13 +168,11 @@ function ambilFlash(req) {
     return flash;
 }
 
-// Jumlah siswa yang masih "Belum merespons" (termasuk yang belum punya akun).
 async function hitungBelumRespon(id_periode) {
     const ringkasan = await akunSiswaModel.ringkasan(id_periode);
     return Number(ringkasan.belumKonfirmasi || 0);
 }
 
-// Jumlah seluruh siswa pada periode.
 async function hitungTotalSiswa(id_periode) {
     const [[r]] = await db.query(
         'SELECT COUNT(*) AS jumlah FROM siswa WHERE id_periode = ?',
@@ -202,7 +186,6 @@ function pesanBelumRespon(jumlah) {
            'Ubah status minat mereka di menu Data Siswa atau tunggu siswa menjawab.';
 }
 
-// Daftar kriteria satu periode, dibaca langsung dari database.
 async function ambilKriteriaPeriode(id_periode) {
     const [rows] = await db.query(
         `SELECT id_kriteria, nama_kriteria, jenis
@@ -214,8 +197,6 @@ async function ambilKriteriaPeriode(id_periode) {
     return rows;
 }
 
-// Semua nilai satu periode sekaligus (satu query),
-// bentuk: { [id_siswa]: { [id_kriteria]: nilai_mentah } }
 async function ambilPetaNilai(id_periode) {
     const [rows] = await db.query(
         `SELECT ns.id_siswa, ns.id_kriteria, ns.nilai_mentah
@@ -240,7 +221,6 @@ async function ambilPetaNilai(id_periode) {
     return peta;
 }
 
-// Kriteria + nilai satu siswa, dibaca langsung dari database.
 async function ambilKriteriaDenganNilai(id_siswa, id_periode) {
     const [rows] = await db.query(
         `SELECT k.id_kriteria, k.nama_kriteria, k.jenis, ns.nilai_mentah
@@ -259,16 +239,12 @@ async function ambilKriteriaDenganNilai(id_siswa, id_periode) {
             r.nilai_mentah === null || r.nilai_mentah === undefined
                 ? null
                 : Number(r.nilai_mentah),
-        // Penanda untuk view: nilai isian siswa yang sudah terisi tidak boleh diubah operator.
         dikunci_siswa:
             isKriteriaIsianSiswa(r.nama_kriteria) && adaNilai(r.nilai_mentah)
     }));
 }
 
 const nilaiController = {
-    // =========================================================
-    // GET /operator/nilai
-    // =========================================================
     async index(req, res) {
         try {
             const pesanImport = ambilFlash(req);
@@ -293,7 +269,6 @@ const nilaiController = {
 
             const daftar = await nilaiModel.getSiswaWithNilaiStatus(periode.id_periode);
 
-            // Status minat dari akun_siswa (sumber kebenaran tunggal).
             const [akunRows] = await db.query(
                 `SELECT a.id_siswa, a.status_minat
                  FROM akun_siswa a
@@ -303,7 +278,6 @@ const nilaiController = {
             );
             const akunMap = new Map(akunRows.map(r => [Number(r.id_siswa), r]));
 
-            // Kriteria dan nilai dibaca langsung agar tampilan selalu sesuai database.
             const kriteriaList = await ambilKriteriaPeriode(periode.id_periode);
             const nilaiMap = await ambilPetaNilai(periode.id_periode);
 
@@ -349,9 +323,6 @@ const nilaiController = {
         }
     },
 
-    // =========================================================
-    // GET /operator/nilai/:id_siswa
-    // =========================================================
     async showForm(req, res) {
         try {
             const { id_siswa } = req.params;
@@ -371,8 +342,6 @@ const nilaiController = {
                 return res.redirect('/operator/nilai?error=' + encodeURIComponent('Siswa tidak ditemukan pada periode aktif.'));
             }
 
-            // Dibaca langsung dari database agar nilai selalu tampil, juga setelah finalisasi.
-            // Tiap kriteria punya penanda `dikunci_siswa` (true = isian siswa yang sudah terisi).
             const kriteriaList = await ambilKriteriaDenganNilai(id_siswa, periode.id_periode);
             const terkunci = await cekTerkunci(periode.id_periode);
             const bobotFinal = await cekBobotFinal(periode.id_periode);
@@ -386,9 +355,6 @@ const nilaiController = {
             const akun = akunRows[0] || null;
             const statusMinat = akun ? akun.status_minat : null;
 
-            // Nilai hanya bisa diisi jika: belum final, sudah ada data siswa,
-            // siswa tidak menolak, dan tidak ada lagi siswa yang belum merespons.
-            // (Tidak ada hubungannya dengan pembobotan FUCOM.)
             const bolehIsi =
                 !terkunci &&
                 totalSiswa > 0 &&
@@ -415,12 +381,6 @@ const nilaiController = {
         }
     },
 
-    // =========================================================
-    // POST /operator/nilai/:id_siswa/save
-    // Syarat: sudah ada data siswa + tidak ada siswa "Belum merespons".
-    // Nilai isian siswa (minat, perangkat, ekonomi, komputer) yang sudah terisi
-    // TIDAK bisa diubah operator: nilainya dipertahankan.
-    // =========================================================
     async saveNilai(req, res) {
         let conn;
         const id_siswa = req.params.id_siswa;
@@ -455,7 +415,6 @@ const nilaiController = {
                 return redirectError(pesanBelumRespon(jumlahBelumRespon));
             }
 
-            // Ambil data form.
             const { id_kriteria, nilai_mentah } = req.body;
 
             const idKriteriaArr = Array.isArray(id_kriteria)
@@ -470,7 +429,6 @@ const nilaiController = {
                 return redirectError('Data nilai tidak lengkap atau format form tidak valid. Muat ulang form lalu isi semua kolom nilai.');
             }
 
-            // ID kriteria valid dan tidak duplikat.
             const idUnik = new Set();
             for (const id of idKriteriaArr) {
                 if (!/^[1-9]\d*$/.test(String(id)) || idUnik.has(String(id))) {
@@ -482,7 +440,6 @@ const nilaiController = {
             conn = await db.getConnection();
             await conn.beginTransaction();
 
-            // Kunci bersama baris periode: finalisasi akan menunggu transaksi ini.
             const [periodeRows] = await conn.query(
                 `SELECT status_penyelesaian FROM periode_seleksi
                  WHERE id_periode = ? LOCK IN SHARE MODE`,
@@ -517,7 +474,6 @@ const nilaiController = {
                 );
             }
 
-            // Pengaman tambahan jika status berubah saat permintaan diproses.
             if (siswa.status_minat !== 'berminat') {
                 await conn.rollback();
                 return redirectError(
@@ -525,7 +481,6 @@ const nilaiController = {
                 );
             }
 
-            // Validasi kriteria resmi periode ini.
             const [kriteriaRows] = await conn.query(
                 `SELECT id_kriteria, nama_kriteria FROM kriteria
                  WHERE id_periode = ? ORDER BY id_kriteria ASC`,
@@ -548,10 +503,8 @@ const nilaiController = {
                 return redirectError('Daftar kriteria pada form tidak sesuai dengan periode aktif. Muat ulang form nilai.');
             }
 
-            // Nilai yang sudah tersimpan (dikunci dalam transaksi ini).
             const nilaiLama = await ambilNilaiLamaSiswa(id_siswa, conn);
 
-            // Validasi semua nilai sekaligus, lalu laporkan seluruh kriteria yang bermasalah.
             const nilaiTervalidasi = [];
             const masalah = [];
             const dikunciDipertahankan = [];
@@ -560,7 +513,6 @@ const nilaiController = {
                 const idKrit = idKriteriaAngka[i];
                 const namaKriteria = kriteriaMap.get(idKrit);
 
-                // Isian siswa yang sudah terisi: tidak boleh diubah operator, nilai lama dipertahankan.
                 if (isKriteriaIsianSiswa(namaKriteria) && adaNilai(nilaiLama.get(idKrit))) {
                     dikunciDipertahankan.push(namaKriteria);
                     continue;
@@ -581,7 +533,6 @@ const nilaiController = {
                 return redirectError('Nilai belum bisa disimpan. Perbaiki: ' + masalah.join('; ') + '.');
             }
 
-            // Simpan nilai.
             for (const item of nilaiTervalidasi) {
                 await nilaiModel.upsertNilai(id_siswa, item.id_kriteria, item.nilai_mentah, conn);
             }
@@ -618,9 +569,6 @@ const nilaiController = {
         }
     },
 
-    // =========================================================
-    // Data nilai semua siswa (untuk template Excel)
-    // =========================================================
     async getSiswaWithAllNilai(id_periode) {
         const siswaList = await nilaiModel.getSiswaWithNilaiStatus(id_periode);
         const result = [];
@@ -643,9 +591,6 @@ const nilaiController = {
         return result;
     },
 
-    // =========================================================
-    // GET /operator/nilai/template
-    // =========================================================
     async downloadTemplate(req, res) {
         try {
             const periode = await periodeModel.getActivePeriode();
@@ -671,21 +616,6 @@ const nilaiController = {
         }
     },
 
-    // =========================================================
-    // POST /operator/nilai/import
-    // Syarat: sudah ada data siswa + tidak ada siswa "Belum merespons".
-    // Siswa tidak berminat dilewati.
-    // Nilai isian siswa (minat, perangkat, ekonomi, komputer) yang sudah terisi
-    // TIDAK bisa diubah lewat import. Jika masih kosong, operator boleh mengisi.
-    // =========================================================
-    // =========================================================
-    // POST /operator/nilai/import
-    // Syarat: sudah ada data siswa + tidak ada siswa "Belum merespons".
-    // Siswa tidak berminat dilewati.
-    // Nilai isian siswa (minat, perangkat, ekonomi, komputer) yang sudah terisi
-    // TIDAK bisa diubah lewat import. Jika masih kosong, operator boleh mengisi.
-    // Setiap baris/sel yang tidak tersimpan SELALU dilaporkan di rincian.
-    // =========================================================
     async importNilai(req, res) {
         const kembaliError = (pesan) =>
             res.redirect('/operator/nilai?error=' + encodeURIComponent(pesan));
@@ -736,7 +666,6 @@ const nilaiController = {
                 return kembaliError('File Excel kosong atau tidak ada baris data di sheet pertama. Isi data pada template lalu import lagi.');
             }
 
-            // Cocokkan header kolom tanpa peduli huruf besar/kecil dan spasi berlebih.
             const petaKolom = {};
             jsonData.forEach(row => {
                 Object.keys(row).forEach(key => {
@@ -780,8 +709,8 @@ const nilaiController = {
             }
 
             const dataToSave = [];
-            const indeksDataToSave = new Map();   // "id_siswa:id_kriteria" -> posisi di dataToSave
-            const barisPertamaPerNisn = new Map(); // nisn -> nomor baris pertama kemunculan
+            const indeksDataToSave = new Map();
+            const barisPertamaPerNisn = new Map();
             const nisnKosong = [];
             const nisnTidakDitemukan = [];
             const nilaiTidakValid = [];
@@ -793,7 +722,7 @@ const nilaiController = {
 
             for (let idx = 0; idx < jsonData.length; idx++) {
                 const row = jsonData[idx];
-                const baris = idx + 2; // baris 1 = header
+                const baris = idx + 2;
                 let nisn = bersihkanNisn(row[kolomNisn]);
 
                 if (!nisn) {
@@ -803,7 +732,6 @@ const nilaiController = {
 
                 let siswa = await nilaiModel.getSiswaByNisn(nisn, periode.id_periode);
 
-                // Excel sering menghapus angka 0 di depan NISN. Coba lagi dengan 0 di depan.
                 if (!siswa && /^\d{1,9}$/.test(nisn)) {
                     const nisnLengkap = nisn.padStart(10, '0');
                     const siswaLengkap = await nilaiModel.getSiswaByNisn(nisnLengkap, periode.id_periode);
@@ -818,7 +746,6 @@ const nilaiController = {
                     continue;
                 }
 
-                // Hanya siswa berminat yang boleh dinilai.
                 const [akunRows] = await db.query(
                     'SELECT status_minat FROM akun_siswa WHERE id_siswa = ? LIMIT 1',
                     [siswa.id_siswa]
@@ -833,7 +760,6 @@ const nilaiController = {
                     continue;
                 }
 
-                // NISN yang sama muncul lebih dari satu kali di file: dulu diam-diam saling menimpa.
                 if (barisPertamaPerNisn.has(nisn)) {
                     nisnGanda.push(
                         `Baris ${baris} (NISN ${nisn}): NISN ini sudah muncul di baris ${barisPertamaPerNisn.get(nisn)}. Kolom yang terisi di kedua baris memakai nilai dari baris ${baris}`
@@ -842,7 +768,6 @@ const nilaiController = {
                     barisPertamaPerNisn.set(nisn, baris);
                 }
 
-                // Nilai yang sudah tersimpan untuk siswa ini (dipakai untuk mengunci isian siswa).
                 const nilaiLama = await ambilNilaiLamaSiswa(siswa.id_siswa);
                 const kosongDiBaris = [];
 
@@ -850,8 +775,6 @@ const nilaiController = {
                     const rawVal = row[kr.kolom];
                     const lama = nilaiLama.get(Number(kr.id));
 
-                    // Sel kosong (termasuk yang isinya hanya spasi / spasi tak terlihat).
-                    // Dilewati, tapi dicatat jika di database juga belum ada nilainya.
                     if (rawVal === undefined || rawVal === null || bersihkanTeksNilai(rawVal) === '') {
                         if (!adaNilai(lama)) kosongDiBaris.push(kr.nama);
                         continue;
@@ -860,9 +783,7 @@ const nilaiController = {
                     const skala = skalaKriteria(kr.nama);
                     const hasil = parseNilai(rawVal, skala);
 
-                    // Isian siswa yang sudah terisi: TIDAK boleh diubah operator.
                     if (isKriteriaIsianSiswa(kr.nama) && adaNilai(lama)) {
-                        // Nilai di file sama dengan yang tersimpan: tidak perlu disimpan ulang.
                         if (hasil.ok && nilaiSama(lama, hasil.nilai)) {
                             jumlahSamaDenganTersimpan++;
                             continue;

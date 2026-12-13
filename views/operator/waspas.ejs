@@ -53,8 +53,6 @@
                     const kuotaNum = Number(kuota) || 0;
                     const kuotaBelumTerpenuhi = cekData ? (cekData.totalSiswa <= kuotaNum) : false;
 
-                    // Status ditentukan dari ranking dan kuota (rank <= kuota = diterima),
-                    // tidak bergantung pada kolom siswa.status_penerimaan.
                     const statusDariRanking = function(h) {
                         return Number(h.ranking) <= kuotaNum ? 'diterima' : 'tidak_diterima';
                     };
@@ -66,18 +64,12 @@
                     const infoAkunAda = (typeof infoAkun !== 'undefined') && infoAkun;
                     const belumKonfirmasi = cekData ? cekData.belumKonfirmasi : 0;
 
-                    // Informasi nilai seri (nilai Q sama)
                     const seriInfo = (typeof infoSeri !== 'undefined' && infoSeri) ? infoSeri : null;
                     const adaSeri = !!seriInfo && seriInfo.jumlahKelompok > 0;
                     const seriDiKuota = adaSeri && seriInfo.jumlahDiBatasKuota > 0;
 
-                    // Peringatan seri hanya tampil jika hasil ranking MASIH ADA
-                    // dan belum difinalisasi. Kalau ada perubahan data dan hasil
-                    // dikosongkan, peringatan ikut hilang.
                     const tampilSeri = adaSeri && adaHasil && !terkunci;
 
-                    // Konfirmasi hitung: hanya muncul kalau sudah ada hasil sebelumnya.
-                    // Bahasa singkat dan sederhana.
                     const pesanHitung = adaHasil
                         ? 'Hasil ranking yang lama akan diganti dengan yang baru. Lanjutkan?'
                         : null;
@@ -90,7 +82,6 @@
                         pesanFinal += ' Perhatian: ada siswa dengan nilai sama tepat di batas kuota, pastikan urutannya sudah Anda cek.';
                     }
 
-                    // Detail perhitungan hanya tampil jika hasil ranking ada
                     const adaDetailWaspas = adaHasil
                         && (typeof detailPerhitungan !== 'undefined')
                         && detailPerhitungan
@@ -106,9 +97,6 @@
                     const tipTerkunci = 'Hitung ranking dulu untuk membuka langkah ini';
                 %>
 
-                <!-- ============================================================ -->
-                <!-- STEPPER STICKY: klik langkah untuk berpindah                 -->
-                <!-- ============================================================ -->
                 <div class="stepper" id="stepper">
                     <button type="button" class="stepper-item active" data-step="1" onclick="goStep(1)">
                         <span class="stepper-num">1</span>
@@ -128,9 +116,6 @@
                     </button>
                 </div>
 
-                <!-- ============================================================ -->
-                <!-- LANGKAH 1: Status Kesiapan Perhitungan                       -->
-                <!-- ============================================================ -->
                 <div class="step-pane active" data-step="1">
                     <% if (!adaHasil) { %>
                         <div class="step-hint">
@@ -148,8 +133,7 @@
                             </div>
                             <% if (!terkunci) { %>
                             <div class="aksi-header">
-                                <form id="formHitung" class="form-inline" action="/operator/waspas/hitung" method="POST"
-                                      <% if (pesanHitung) { %>onsubmit='return confirmDelete(this, <%- JSON.stringify(pesanHitung) %>);'<% } %>>
+                                <form id="formHitung" class="form-inline" action="/operator/waspas/hitung" method="POST" data-confirm="<%= pesanHitung || '' %>" onsubmit="return confirmDelete(this, this.dataset.confirm)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                     <button type="submit" class="btn-primary <%= tombolHitungNonaktif ? 'btn-nonaktif' : '' %>"
                                             <%= tombolHitungNonaktif ? 'disabled' : '' %>>
                                         <i class="bi bi-calculator-fill"></i> Hitung Ranking WASPAS
@@ -211,10 +195,6 @@
                     <% } %>
                 </div>
 
-                <!-- ============================================================ -->
-                <!-- LANGKAH 2: Detail Tahapan Perhitungan WASPAS                 -->
-                <!-- (dipecah jadi 5 tahap interaktif di halaman yang sama)       -->
-                <!-- ============================================================ -->
                 <div class="step-pane" data-step="2">
                     <% if (adaDetailWaspas) { %>
                     <div class="panel panel-detail">
@@ -223,7 +203,6 @@
                             <h3>Detail Tahapan Perhitungan WASPAS</h3>
                         </div>
 
-                        <!-- Navigasi 5 tahap -->
                         <div class="substep-nav" id="substepNav" role="tablist" aria-label="Tahapan perhitungan WASPAS">
                             <button type="button" class="substep-item active" data-sub="1" role="tab" onclick="goSub(1)">
                                 <span class="substep-num">1</span>
@@ -251,7 +230,6 @@
 
                         <div id="detailWaspas">
 
-                            <!-- TAHAP 1 -->
                             <div class="sub-pane active" data-sub="1">
                                 <h4>1. Bobot &amp; Jenis Kriteria</h4>
                                 <div class="table-scroll table-scroll-kecil">
@@ -279,7 +257,6 @@
                                 <% } %>
                             </div>
 
-                            <!-- TAHAP 2 -->
                             <div class="sub-pane" data-sub="2">
                                 <h4>2. Matrix Keputusan (X) &mdash; Nilai Mentah</h4>
                                 <p class="catatan-kecil">Total baris: <strong><%= detailPerhitungan.matrixKeputusan.length %> siswa</strong> — geser ke bawah/samping untuk melihat semuanya.</p>
@@ -305,7 +282,6 @@
                                 </div>
                             </div>
 
-                            <!-- TAHAP 3 -->
                             <div class="sub-pane" data-sub="3">
                                 <h4>3. Matrix Ternormalisasi (R)</h4>
                                 <p class="catatan-kecil">Benefit: nilai &divide; nilai maksimum kolom. Cost: nilai minimum kolom &divide; nilai.</p>
@@ -331,7 +307,6 @@
                                 </div>
                             </div>
 
-                            <!-- TAHAP 4 -->
                             <div class="sub-pane" data-sub="4">
                                 <h4>4. Kontribusi WSM (R &times; Bobot) &amp; WPM (R ^ Bobot) per Kriteria</h4>
                                 <div class="table-scroll">
@@ -360,7 +335,6 @@
                                 </div>
                             </div>
 
-                            <!-- TAHAP 5 -->
                             <div class="sub-pane" data-sub="5">
                                 <h4>5. Rekap Total WSM, WPM, dan Nilai Akhir Q</h4>
                                 <p class="catatan-kecil">Q = (&lambda; &times; Total WSM) + ((1 &minus; &lambda;) &times; Total WPM), dengan &lambda; = <%= detailPerhitungan.lambda %>. Total baris: <strong><%= detailPerhitungan.hasil.length %> siswa</strong>.</p>
@@ -389,7 +363,6 @@
 
                         </div>
 
-                        <!-- Tombol navigasi antar tahap -->
                         <div class="substep-footer">
                             <button type="button" class="btn-secondary" id="subPrev" onclick="subPrev()">
                                 <i class="bi bi-arrow-left"></i> Sebelumnya
@@ -407,13 +380,9 @@
                     <% } %>
                 </div>
 
-                <!-- ============================================================ -->
-                <!-- LANGKAH 3: Peringatan Seri + Hasil Perangkingan              -->
-                <!-- ============================================================ -->
                 <div class="step-pane" data-step="3">
 
                     <% if (tampilSeri) { %>
-                    <!-- Panel nilai seri: RINGKAS (tertutup) secara default, klik header untuk buka -->
                     <div class="panel panel-seri panel-seri-ringkas <%= seriDiKuota ? 'panel-seri-kuota' : 'panel-seri-biasa' %>" id="panelSeri">
                         <div class="panel-header-row panel-header-klik seri-toggle" id="seriToggle"
                              role="button" tabindex="0" aria-expanded="false" aria-controls="seriBody"
@@ -429,7 +398,6 @@
                             </span>
                         </div>
 
-                        <!-- Ringkasan satu baris (selalu terlihat walau panel tertutup) -->
                         <% if (seriDiKuota) { %>
                             <div class="seri-ringkas seri-ringkas-kuota">
                                 <i class="bi bi-x-circle-fill"></i>
@@ -445,7 +413,6 @@
                             </div>
                         <% } %>
 
-                        <!-- Isi detail: tersembunyi sampai header diklik -->
                         <div class="seri-body" id="seriBody">
                             <p class="seri-penjelasan">
                                 Beberapa siswa mendapat nilai akhir yang sama persis. Agar urutannya tetap adil,
@@ -492,8 +459,7 @@
                                 <h3>Hasil Perangkingan Siswa</h3>
                             </div>
                             <% if (tampilFinalisasi) { %>
-                                <form id="formFinalisasi" class="form-inline" action="/operator/waspas/finalisasi" method="POST"
-                                      onsubmit='return confirmDelete(this, <%- JSON.stringify(pesanFinal) %>);'>
+                                <form id="formFinalisasi" class="form-inline" action="/operator/waspas/finalisasi" method="POST" data-confirm="<%= pesanFinal %>" onsubmit="return confirmDelete(this, this.dataset.confirm)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                     <button type="submit" class="btn-primary btn-kecil">
                                         <i class="bi bi-check-circle-fill"></i> Finalisasi Hasil
                                     </button>
@@ -586,7 +552,6 @@
             });
         }
 
-        // ===================== PANEL NILAI SERI: buka / tutup =====================
         function toggleSeri() {
             const panel  = document.getElementById('panelSeri');
             const body   = document.getElementById('seriBody');
@@ -601,7 +566,6 @@
             if (teks) teks.textContent = buka ? 'Sembunyikan' : 'Lihat detail';
         }
 
-        // ===================== STEPPER UTAMA (Langkah 1-3) =====================
         const ADA_HASIL = <%- adaHasil ? 'true' : 'false' %>;
         const ADA_DETAIL = <%- adaDetailWaspas ? 'true' : 'false' %>;
         const STEP_KEY = 'waspasStep';
@@ -627,7 +591,6 @@
                 if (num) num.innerHTML = s < n ? '<i class="bi bi-check-lg"></i>' : String(s);
             });
 
-            // Garis penghubung terisi untuk langkah yang sudah dilewati
             document.querySelectorAll('.stepper-line').forEach(function(l) {
                 l.classList.toggle('terisi', Number(l.dataset.line) < n);
             });
@@ -641,7 +604,6 @@
             }
         }
 
-        // ===================== SUB-NAVIGASI LANGKAH 2 (Tahap 1-5) =====================
         function goSub(n, opsi) {
             if (!ADA_DETAIL) return;
             n = Number(n) || 1;
@@ -678,7 +640,6 @@
                     : 'Berikutnya <i class="bi bi-arrow-right"></i>';
             }
 
-            // Tab aktif ikut tergeser ke area yang terlihat (berguna di layar kecil)
             const aktif = document.querySelector('.substep-item.active');
             const nav = document.getElementById('substepNav');
             if (aktif && nav && aktif.scrollIntoView) {
@@ -704,7 +665,6 @@
             goSub(subSekarang - 1, { scroll: true });
         }
 
-        // Navigasi keyboard: panah kiri/kanan pada tab tahap
         (function() {
             const nav = document.getElementById('substepNav');
             if (!nav) return;
@@ -714,8 +674,6 @@
             });
         })();
 
-        // Setelah klik Hitung (dan tidak dibatalkan di konfirmasi), buka langkah 2 tahap 1 setelah reload.
-        // Setelah Finalisasi, tetap di langkah 3.
         (function() {
             const formHitung = document.getElementById('formHitung');
             if (formHitung) {
@@ -736,7 +694,6 @@
             }
         })();
 
-        // Pulihkan langkah & tahap terakhir saat halaman dimuat
         (function() {
             let awal = 1;
             let awalSub = 1;

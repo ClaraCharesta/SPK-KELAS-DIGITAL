@@ -1,9 +1,7 @@
 const db = require('../config/database');
 
-// Ambang konsistensi FUCOM (sama dengan fucomController).
 const DFC_THRESHOLD = 0.1;
 
-// Bobot dianggap FINAL jika sudah dihitung DAN konsisten (DFC < 0,1).
 async function cekBobotFinal(id_periode) {
     const [[r]] = await db.query(
         'SELECT COUNT(*) AS jumlah, MAX(nilai_dfc) AS dfc FROM bobot_kriteria WHERE id_periode = ?',

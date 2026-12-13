@@ -45,7 +45,7 @@
                                 </div>
                             <% } %>
 
-                            <label class="profile-avatar-edit" style="cursor:pointer;">
+                            <label class="profile-avatar-edit u-style-63d058f849">
                                 <i class="bi bi-camera-fill"></i>
                             </label>
                         </div>
@@ -70,13 +70,13 @@
                     method="POST"
                     enctype="multipart/form-data"
                     id="formFoto"
-                >
+                ><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                     <input
                         type="file"
                         name="foto"
                         id="inputFoto"
                         accept=".png,.jpg,.jpeg"
-                        style="display:none;"
+                        class="u-style-c8be1ccba6"
                         onchange="document.getElementById('formFoto').submit()"
                     >
                 </form>
@@ -85,16 +85,16 @@
                     action="/profile/hapus-foto"
                     method="POST"
                     id="formHapusFoto"
-                    style="display:none;"
-                ></form>
+                    class="u-style-c8be1ccba6"
+                ><input type="hidden" name="_csrf" value="<%= csrfToken %>"></form>
 
                 <div class="profile-grid">
 
                     <div class="panel">
                         <div class="panel-header">
                             <div
-                                class="stat-icon icon-blue"
-                                style="width:36px;height:36px;font-size:16px;"
+                                class="stat-icon icon-blue u-style-fef8f8f8f0"
+
                             >
                                 <i class="bi bi-person-fill"></i>
                             </div>
@@ -102,15 +102,15 @@
                             <h3>Informasi Akun</h3>
                         </div>
 
-                        <form action="/profile/update-nama" method="POST">
+                        <form action="/profile/update-nama" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
                             <label>Username</label>
 
                             <input
-                                type="text"
+ class="u-style-4df07ab9c3"                                type="text"
                                 value="<%= userData.username %>"
                                 disabled
-                                style="background:#f4f7fb; color:#999;"
+
                             >
 
                             <label>Nama Lengkap</label>
@@ -123,8 +123,8 @@
                             >
 
                             <div
-                                class="modal-footer"
-                                style="justify-content:flex-start; margin-top:20px;"
+                                class="modal-footer u-style-1c4afe01e1"
+
                             >
                                 <button
                                     type="submit"
@@ -140,8 +140,8 @@
                     <div class="panel">
                         <div class="panel-header">
                             <div
-                                class="stat-icon icon-orange"
-                                style="width:36px;height:36px;font-size:16px;"
+                                class="stat-icon icon-orange u-style-fef8f8f8f0"
+
                             >
                                 <i class="bi bi-shield-lock-fill"></i>
                             </div>
@@ -149,7 +149,7 @@
                             <h3>Ubah Password</h3>
                         </div>
 
-                        <form action="/profile/update-password" method="POST">
+                        <form action="/profile/update-password" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
                             <label>Password Lama</label>
 
@@ -178,8 +178,8 @@
                             >
 
                             <div
-                                class="modal-footer"
-                                style="justify-content:flex-start; margin-top:20px;"
+                                class="modal-footer u-style-1c4afe01e1"
+
                             >
                                 <button
                                     type="submit"
@@ -200,11 +200,9 @@
         </div>
     </div>
 
-    <!-- Popup pilihan foto profil -->
     <div class="pf-modal-overlay" id="pfModalOverlay" onclick="if (event.target === this) tutupPilihanFoto()">
         <div class="pf-modal-box">
 
-            <!-- Langkah 1: pilihan -->
             <div id="pfLangkahPilih">
                 <h3>Foto Profil</h3>
                 <p>Apa yang ingin kamu lakukan dengan foto profil?</p>
@@ -227,8 +225,7 @@
                 </div>
             </div>
 
-            <!-- Langkah 2: konfirmasi hapus -->
-            <div id="pfLangkahHapus" style="display:none;">
+            <div id="pfLangkahHapus" class="u-style-c8be1ccba6">
                 <h3>Hapus Foto Profil?</h3>
                 <p>Foto profil akan dihapus dan diganti dengan ikon default. Tindakan ini tidak dapat dibatalkan.</p>
 

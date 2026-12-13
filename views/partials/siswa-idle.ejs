@@ -6,7 +6,10 @@
         <h3 id="idleJudul">Sesi akan segera berakhir</h3>
         <p id="idleTeks"></p>
         <div class="idle-aksi">
-            <a href="/logout" class="s-btn s-btn-outline" id="idleKeluar">Keluar sekarang</a>
+            <form action="/logout" method="POST" id="idleKeluarForm">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="s-btn s-btn-outline">Keluar sekarang</button>
+            </form>
             <button type="button" class="s-btn s-btn-primary" id="idleLanjut">
                 <i class="bi bi-arrow-repeat"></i> Tetap masuk
             </button>
@@ -14,42 +17,20 @@
     </div>
 </div>
 
-<style>
-    .idle-overlay {
-        position: fixed; inset: 0; z-index: 99999;
-        background: rgba(11, 37, 69, .6);
-        display: none; align-items: center; justify-content: center; padding: 16px;
-    }
-    .idle-overlay.tampil { display: flex; }
-    .idle-box {
-        background: #fff; border-radius: 16px; padding: 28px 24px;
-        max-width: 420px; width: 100%; text-align: center;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, .25);
-    }
-    .idle-ikon {
-        width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 14px;
-        background: #fdf1de; color: #b35c00; font-size: 26px;
-        display: flex; align-items: center; justify-content: center;
-    }
-    .idle-box h3 { margin: 0 0 8px; font-size: 18px; color: #0b2545; }
-    .idle-box p { margin: 0 0 18px; font-size: 14px; color: #44505f; line-height: 1.6; }
-    .idle-box strong { color: #b3261e; font-size: 16px; }
-    .idle-aksi { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-</style>
+
 
 <script>
 (function () {
     var BATAS_IDLE = <%= siswaIdleMs %>;
     var PERINGATAN = Math.min(<%= siswaPeringatanMs %>, BATAS_IDLE);
     var JAM_ABSOLUT = <%= siswaAbsolutJam %>;
+    var CSRF_TOKEN = <%- safeJson(csrfToken) %>;
 
-    // Batas absolut dihitung dari sisa waktu yang dikirim server (bukan dari jam komputer siswa),
-    // jadi tidak terpengaruh kalau jam di perangkat siswa salah.
     var batasAbsolutAt = Date.now() + <%= siswaSisaAbsolutMs %>;
 
     var KUNCI = 'siswaAktivitasTerakhir';
-    var JEDA_PING = 30000;      // kirim ping ke server paling cepat tiap 30 detik
-    var JEDA_EVENT = 1000;      // abaikan event aktivitas yang datang lebih rapat dari 1 detik
+    var JEDA_PING = 30000;
+    var JEDA_EVENT = 1000;
 
     var overlay = document.getElementById('idleOverlay');
     var judul = document.getElementById('idleJudul');
@@ -60,9 +41,8 @@
     var pingTerakhir = Date.now();
     var eventTerakhir = 0;
     var sedangKeluar = false;
-    var modeModal = null; // 'idle' | 'absolut' | null
+    var modeModal = null;
 
-    // Aktivitas dibagi antar tab lewat localStorage: aktif di satu tab = aktif di semua tab.
     function bacaAktivitas() {
         try {
             var v = Number(localStorage.getItem(KUNCI));
@@ -79,7 +59,29 @@
     function keLogin(url) {
         if (sedangKeluar) return;
         sedangKeluar = true;
-        window.location.href = url;
+        var tujuan = new URL(url, window.location.origin);
+        if (tujuan.pathname !== '/logout') {
+            window.location.href = url;
+            return;
+        }
+
+        var form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/logout';
+        var token = document.createElement('input');
+        token.type = 'hidden';
+        token.name = '_csrf';
+        token.value = CSRF_TOKEN;
+        form.appendChild(token);
+        tujuan.searchParams.forEach(function (value, key) {
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = key;
+            input.value = value;
+            form.appendChild(input);
+        });
+        document.body.appendChild(form);
+        form.submit();
     }
 
     function kirimPing() {
@@ -89,7 +91,8 @@
             credentials: 'same-origin',
             headers: {
                 'Accept': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest'
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-Token': CSRF_TOKEN
             }
         }).then(function (res) {
             if (res.status === 401) {
@@ -98,12 +101,11 @@
                 }).catch(function () { keLogin('/login?timeout=idle'); });
             }
             return res.json().then(function (d) {
-                // sinkronkan lagi sisa waktu absolut dengan server
                 if (d && typeof d.sisaAbsolutMs === 'number') {
                     batasAbsolutAt = Date.now() + d.sisaAbsolutMs;
                 }
             });
-        }).catch(function () { /* koneksi putus: biarkan, dicoba lagi pada ping berikutnya */ });
+        }).catch(function () {});
     }
 
     function tandaiAktif() {
@@ -113,7 +115,6 @@
     }
 
     function saatAktivitas() {
-        // Saat peringatan tampil, hanya tombol "Tetap masuk" yang dihitung.
         if (overlay.classList.contains('tampil')) return;
 
         var sekarang = Date.now();
@@ -174,7 +175,6 @@
         var sisaAbsolut = batasAbsolutAt - sekarang;
         var sisaIdle = BATAS_IDLE - (sekarang - bacaAktivitas());
 
-        // Batas absolut lebih tegas, jadi dicek lebih dulu.
         if (sisaAbsolut <= 0) {
             keLogin('/logout?alasan=absolut');
             return;
@@ -190,17 +190,14 @@
         } else if (sisaIdle <= PERINGATAN) {
             tampilkanModal('idle', sisaIdle);
         } else {
-            // aktivitas terdeteksi di tab lain
             sembunyikanModal();
         }
     }
 
-    // Memuat halaman = aktivitas (server juga sudah memperbarui lastActivity saat halaman ini dimuat).
     simpanAktivitas(Date.now());
 
     setInterval(periksa, 1000);
 
-    // Tab yang tadinya tersembunyi dan timer-nya diperlambat browser: periksa segera saat dibuka lagi.
     document.addEventListener('visibilitychange', function () {
         if (!document.hidden) periksa();
     });

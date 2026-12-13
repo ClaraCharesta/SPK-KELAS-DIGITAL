@@ -4,32 +4,27 @@ const akunSiswaModel = require('../models/akunSiswaModel');
 const { sendDefaultPasswordEmail } = require('../utils/mailer');
 const cfg = require('../config/sessionConfig');
 const { statusSesiSiswa, statusSesiStaf, pesanTimeout } = require('../middlewares/sessionTimeout');
-
-// Password default per role saat reset lewat "Lupa Password"
-const DEFAULT_PASSWORD_BY_ROLE = {
-    admin: 'Admin123',
-    operator: 'Panitia123',
-    kepsek: 'Kepsek123'
-};
+const temporaryAccessCode = require('../utils/temporaryAccessCode');
 
 const ALASAN_TIMEOUT_VALID = ['idle', 'absolut'];
 
-// ====== LOGIN SISWA (dipanggil kalau username tidak ada di tabel users) ======
+function regenerateSession(req) {
+    return new Promise((resolve, reject) => {
+        req.session.regenerate((error) => error ? reject(error) : resolve());
+    });
+}
+
 async function prosesLoginSiswa(req, res, usernameInput, password) {
     const nisn = String(usernameInput || '').trim();
     const akun = await akunSiswaModel.findForLogin(nisn);
 
     if (!akun) {
-        // pesan sama seperti login staf yang sudah ada
-        return res.render('login', { error: 'Username tidak ditemukan.' });
+        return res.status(401).render('login', { error: 'Username atau password tidak sesuai.' });
     }
 
     const passwordCocok = await bcrypt.compare(password, akun.password);
 
-    // status 401 dipakai oleh pembatas percobaan login (loginLimiter)
     if (!passwordCocok) {
-        // Diagnosis saja (password TIDAK dicatat): membantu melihat apakah input
-        // salah ketik, ada spasi ikut ter-copy, atau terisi otomatis oleh browser.
         const teksPassword = String(password || '');
         console.warn(
             `[LOGIN SISWA] Password salah untuk NISN ${nisn}. ` +
@@ -37,7 +32,7 @@ async function prosesLoginSiswa(req, res, usernameInput, password) {
             `ada spasi di awal/akhir: ${teksPassword !== teksPassword.trim()}`
         );
 
-        return res.status(401).render('login', { error: 'Password salah.' });
+        return res.status(401).render('login', { error: 'Username atau password tidak sesuai.' });
     }
 
     if (akun.status_akun !== 'aktif') {
@@ -46,8 +41,7 @@ async function prosesLoginSiswa(req, res, usernameInput, password) {
         });
     }
 
-    // siswa dan staf memakai session key yang berbeda
-    delete req.session.user;
+    await regenerateSession(req);
 
     const sekarang = Date.now();
     req.session.siswa = {
@@ -56,8 +50,6 @@ async function prosesLoginSiswa(req, res, usernameInput, password) {
         id_periode: akun.id_periode,
         nama: akun.nama,
         nisn: akun.nisn,
-        // loginAt   : waktu login, dipakai untuk absolute timeout (tidak pernah diperbarui)
-        // lastActivity: aktivitas terakhir, dipakai untuk idle timeout (diperbarui tiap request)
         loginAt: sekarang,
         lastActivity: sekarang
     };
@@ -67,15 +59,12 @@ async function prosesLoginSiswa(req, res, usernameInput, password) {
     res.redirect('/siswa');
 }
 
-// Tentukan tipe sesi untuk pesan timeout ('staf' atau 'siswa')
 function tentukanTipe(nilai) {
     return nilai === 'staf' ? 'staf' : 'siswa';
 }
 
 const authController = {
     showLoginPage(req, res) {
-        // Sesi yang sudah melewati batas (idle atau absolute) dianggap tidak ada,
-        // supaya tidak dilempar ke dashboard lalu bolak-balik.
         let alasan = null;
         let tipe = 'siswa';
 
@@ -97,7 +86,6 @@ const authController = {
             }
         }
 
-        // kalau sudah login, langsung lempar ke dashboard, gak perlu login lagi
         if (req.session.user) {
             return res.redirect('/dashboard');
         }
@@ -105,13 +93,11 @@ const authController = {
             return res.redirect('/siswa');
         }
 
-        // Datang dari redirect timeout (?timeout=idle atau ?timeout=absolut, opsional &tipe=staf)
         if (!alasan && ALASAN_TIMEOUT_VALID.indexOf(req.query.timeout) !== -1) {
             alasan = req.query.timeout;
             tipe = tentukanTipe(req.query.tipe);
         }
 
-        // Halaman login tidak boleh disimpan di cache browser.
         res.set({
             'Cache-Control': 'no-store, no-cache, must-revalidate, private',
             'Pragma': 'no-cache',
@@ -123,23 +109,26 @@ const authController = {
     async processLogin(req, res) {
         const { username, password } = req.body;
 
+        if (!username || !password) {
+            return res.status(400).render('login', { error: 'Username dan password wajib diisi.' });
+        }
+
         try {
             const user = await userModel.findByUsername(username);
 
             if (!user) {
-                // bukan staf -> coba sebagai siswa (username = NISN)
                 return await prosesLoginSiswa(req, res, username, password);
             }
 
             const passwordCocok = await bcrypt.compare(password, user.password);
 
             if (!passwordCocok) {
-                return res.render('login', { error: 'Password salah.' });
+                return res.status(401).render('login', { error: 'Username atau password tidak sesuai.' });
             }
 
             const isFirstLogin = user.last_login === null;
 
-            delete req.session.siswa;
+            await regenerateSession(req);
 
             const sekarang = Date.now();
             req.session.user = {
@@ -150,8 +139,6 @@ const authController = {
                 foto_profil: user.foto_profil || null,
                 isFirstLogin: isFirstLogin,
                 wajibGantiPassword: !!user.wajib_ganti_password,
-                // loginAt   : waktu login, dipakai untuk absolute timeout (tidak pernah diperbarui)
-                // lastActivity: aktivitas terakhir, dipakai untuk idle timeout (diperbarui tiap request)
                 loginAt: sekarang,
                 lastActivity: sekarang
             };
@@ -167,15 +154,14 @@ const authController = {
         }
     },
     logout(req, res) {
-        // ?alasan=idle atau ?alasan=absolut dikirim oleh script timeout di browser
-        const alasan = ALASAN_TIMEOUT_VALID.indexOf(req.query.alasan) !== -1 ? req.query.alasan : null;
+        const alasanKirim = req.body.alasan || req.query.alasan;
+        const alasan = ALASAN_TIMEOUT_VALID.indexOf(alasanKirim) !== -1 ? alasanKirim : null;
 
-        // Tipe diambil dari sesi yang sedang aktif SEBELUM sesi dihancurkan
         let tipe = 'siswa';
         if (req.session.user) {
             tipe = 'staf';
         } else if (!req.session.siswa) {
-            tipe = tentukanTipe(req.query.tipe);
+            tipe = tentukanTipe(req.body.tipe || req.query.tipe);
         }
 
         req.session.destroy(() => {
@@ -184,9 +170,7 @@ const authController = {
         });
     },
 
-    // ====== LUPA PASSWORD (versi sederhana: kirim password default sesuai role) ======
 
-    // Tampilkan form input email
     showForgotPasswordPage(req, res) {
         if (req.session.user) {
             return res.redirect('/dashboard');
@@ -194,7 +178,6 @@ const authController = {
         res.render('forgot-password', { error: null, success: null });
     },
 
-    // Proses: cari user by email, reset password ke default sesuai role, kirim email
     async processForgotPassword(req, res) {
         const { email } = req.body;
 
@@ -205,19 +188,16 @@ const authController = {
 
             const user = await userModel.findByEmail(email.trim());
 
-            // Catatan keamanan: pesan sukses ditampilkan sama saja baik email ditemukan atau tidak,
-            // supaya orang luar tidak bisa menebak-nebak email mana saja yang terdaftar di sistem.
-            const pesanSukses = 'Jika email terdaftar, password baru telah dikirim ke email kamu. Silakan cek inbox/folder spam.';
+            const pesanSukses = 'Jika email terdaftar, kode akses sementara telah dikirim ke email kamu. Kode berlaku sampai password berhasil diganti. Silakan cek inbox/folder spam.';
 
             if (!user) {
                 return res.render('forgot-password', { error: null, success: pesanSukses });
             }
 
-            const passwordBaru = DEFAULT_PASSWORD_BY_ROLE[user.role] || 'Password123';
+            const passwordBaru = temporaryAccessCode();
             const hashedPassword = await bcrypt.hash(passwordBaru, 10);
 
             await userModel.updatePassword(user.id_user, hashedPassword);
-            // Tandai akun ini wajib ganti password setelah login pakai password sementara
             await userModel.setWajibGantiPassword(user.id_user, true);
             await sendDefaultPasswordEmail(user.email, user.nama, passwordBaru);
             await userModel.logActivity(user.id_user, `${user.nama} mereset password lewat "Lupa Password" (dikirim ke email)`);
@@ -229,7 +209,6 @@ const authController = {
         }
     },
 
-    // ====== GANTI PASSWORD WAJIB (dipicu overlay di dashboard) ======
     async processGantiPasswordWajib(req, res) {
         try {
             const { newPassword, confirmPassword } = req.body;
@@ -250,7 +229,6 @@ const authController = {
             await userModel.setWajibGantiPassword(id_user, false);
             await userModel.logActivity(id_user, `${req.session.user.nama} mengganti password wajib setelah reset`);
 
-            // update session supaya overlay langsung hilang tanpa perlu login ulang
             req.session.user.wajibGantiPassword = false;
 
             res.redirect('/dashboard?success=' + encodeURIComponent('Password berhasil diganti. Selamat menggunakan sistem.'));

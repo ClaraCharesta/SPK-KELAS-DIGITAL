@@ -8,8 +8,6 @@ const { cekTerkunci } = require('../utils/lockHelper');
 const { cekBobotFinal } = require('../utils/bobotHelper');
 const { isPeriodeSudahMulai } = require('../utils/periodeHelper');
 
-// Tautan tujuan dari dashboard. GANTI nilai "perankingan" jika route menu
-// Perankingan/WASPAS di aplikasimu berbeda.
 const LINK = {
     fucom: '/operator/fucom',
     siswa: '/operator/siswa',
@@ -17,7 +15,6 @@ const LINK = {
     perankingan: '/operator/waspas'
 };
 
-// ===== Helper tanggal =====
 function tanggalLokal(val) {
     if (!val) return null;
 
@@ -52,13 +49,6 @@ function persen(bagian, total) {
     return total > 0 ? Math.round((bagian / total) * 100) : 0;
 }
 
-// ======================================================================
-// Hitung jumlah "Diterima" dan "Tidak Diterima" untuk dashboard Kepala Sekolah.
-// Aturannya sama dengan halaman WASPAS: ranking <= kuota = diterima, sisanya tidak diterima.
-// Memakai waspasModel.getHasilRanking (fungsi yang sama dengan halaman WASPAS),
-// jadi angkanya langsung ada setelah ranking dihitung, tanpa menunggu finalisasi.
-// Siswa yang mengundurkan diri tidak dihitung di sini karena sudah punya kartu sendiri.
-// ======================================================================
 async function hitungDiterimaKepsek(latestPeriode) {
     if (!latestPeriode) return { diterima: 0, tidak_diterima: 0 };
 
@@ -94,10 +84,6 @@ async function hitungDiterimaKepsek(latestPeriode) {
     return { diterima: diterima, tidak_diterima: tidakDiterima };
 }
 
-// ======================================================================
-// Membangun seluruh data "Progres Periode Berjalan" untuk dashboard operator.
-// Hanya membaca data, tidak mengubah apa pun di database.
-// ======================================================================
 async function bangunProgres(periodeAktif) {
     const idPeriode = periodeAktif.id_periode;
 
@@ -108,7 +94,6 @@ async function bangunProgres(periodeAktif) {
     const terkunci = Boolean(await cekTerkunci(idPeriode));
     const sudahMulai = Boolean(isPeriodeSudahMulai(periodeAktif));
 
-    // ----- Angka ringkasan (sumbernya sama dengan halaman Data Siswa) -----
     const total = Number(R.total) || siswaList.length;
     const tanpaAkun = Number(R.tanpaAkun) || 0;
     const akunAktif = Number(R.aktif) || 0;
@@ -119,7 +104,6 @@ async function bangunProgres(periodeAktif) {
 
     const totalKriteria = raw.totalKriteria;
 
-    // ----- Daftar siswa + masalah yang perlu ditindaklanjuti -----
     const daftarSiswa = siswaList.map(function (s) {
         const punyaAkun = Boolean(s.punya_akun);
         const minat = punyaAkun ? (s.status_minat || 'belum_respon') : 'belum_respon';
@@ -168,7 +152,6 @@ async function bangunProgres(periodeAktif) {
         };
     });
 
-    // ----- Kelengkapan nilai (hanya peserta berminat) -----
     const peserta = daftarSiswa.filter(function (s) { return s.minat === 'berminat'; });
     const nilaiLengkap = peserta.filter(function (s) { return s.nilaiLengkap; }).length;
     const nilaiKosong = peserta.filter(function (s) { return s.terisi === 0; }).length;
@@ -183,11 +166,9 @@ async function bangunProgres(periodeAktif) {
         };
     });
 
-    // ----- Kuota -----
     const kuota = Number(periodeAktif.kuota_kelas_digital) || 0;
     const selisihKuota = kuota - berminat;
 
-    // ----- FUCOM -----
     const bobotList = raw.bobot.map(function (b) {
         return {
             nama: b.nama_kriteria,
@@ -196,7 +177,6 @@ async function bangunProgres(periodeAktif) {
     });
     const dfc = raw.bobot.length > 0 ? parseFloat(raw.bobot[0].nilai_dfc) : null;
 
-    // ----- Periode -----
     const sisaHari = selisihHariDariHariIni(periodeAktif.tanggal_selesai);
 
     let statusLabel = 'Aktif';
@@ -209,7 +189,6 @@ async function bangunProgres(periodeAktif) {
         statusKelas = 'badge-blue';
     }
 
-    // ----- Tahapan seleksi -----
     const langkah = [
         {
             no: 1,
@@ -286,7 +265,6 @@ async function bangunProgres(periodeAktif) {
 
     const tahapSelesai = langkah.filter(function (l) { return l.selesai; }).length;
 
-    // ----- Daftar hal yang perlu ditindaklanjuti -----
     const tindakan = [];
     function tambah(tingkat, teks, href, label) {
         tindakan.push({ tingkat: tingkat, teks: teks, href: href || null, label: label || null });
@@ -442,7 +420,6 @@ const dashboardController = {
             );
             const riwayatPeriode = await dashboardModel.getRiwayatAntarPeriode();
 
-            // Data progres periode berjalan. Jika gagal dibangun, dashboard lama tetap tampil.
             let progres = null;
             let progresGagal = false;
 
@@ -482,7 +459,6 @@ const dashboardController = {
             );
             const riwayatPeriode = await dashboardModel.getRiwayatAntarPeriode();
 
-            // Kartu "Diterima" dan "Tidak Diterima": dihitung dari ranking WASPAS vs kuota.
             const hitungan = await hitungDiterimaKepsek(latestPeriode);
             chartData.diterima = hitungan.diterima;
             chartData.tidak_diterima = hitungan.tidak_diterima;

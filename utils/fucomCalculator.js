@@ -23,7 +23,6 @@ function validasiMasukan(kriteriaOrder, phi) {
             throw new Error(`Nilai perbandingan "${pasangan}" tidak valid. Silakan edit data responden.`);
         }
 
-        // Kriteria sebelumnya diurutkan lebih penting, jadi nilainya tidak boleh di bawah 1.
         if (v < 1) {
             throw new Error(`Nilai perbandingan "${pasangan}" adalah ${formatAngka(v)}, kurang dari 1. Kriteria yang diurutkan lebih awal harus bernilai minimal 1 terhadap kriteria sesudahnya. Silakan edit data responden.`);
         }
@@ -55,7 +54,6 @@ function hitungFUCOM(kriteriaOrder, comparisonValues) {
 
     const n = kriteriaOrder.length;
 
-    // rasio[k] = w_1 / w_(k+1) = φ1 · φ2 · ... · φk
     const rasio = [1];
     for (let k = 1; k < n; k++) {
         rasio.push(rasio[k - 1] * phi[k - 1]);

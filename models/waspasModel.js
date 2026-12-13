@@ -1,6 +1,5 @@
 const db = require('../config/database');
 
-// Hanya siswa dengan akun yang berstatus 'berminat' yang ikut perankingan.
 const JOIN_IKUT = `INNER JOIN akun_siswa a
                       ON a.id_siswa = s.id_siswa
                      AND a.status_minat = 'berminat'`;
@@ -89,7 +88,6 @@ const waspasModel = {
             [id_periode, totalKriteria]
         );
 
-        // Belum merespons = belum punya akun ATAU akun masih belum_respon
         const [[{ belumKonfirmasi }]] = await db.query(
             `SELECT COUNT(*) AS belumKonfirmasi
              FROM siswa s
@@ -124,8 +122,6 @@ const waspasModel = {
         };
     },
 
-    // Simpan hasil + tetapkan status usulan dalam SATU transaksi.
-    // Ditolak jika periode sudah final.
     async saveHasil(id_periode, hasilArray, kuota = null) {
         const conn = await db.getConnection();
 
@@ -185,7 +181,6 @@ const waspasModel = {
         }
     },
 
-    // rank <= kuota -> 'diterima', selebihnya 'tidak_diterima'
     async updateStatusPenerimaan(id_periode, kuota) {
         await db.query(
             `UPDATE siswa s
@@ -219,8 +214,6 @@ const waspasModel = {
         return !!row && row.status_penyelesaian === 'selesai';
     },
 
-    // Finalisasi: hasil dikunci, periode selesai. Atomik.
-    // Return { ok: true, jumlah } atau { ok: false, alasan }.
     async finalisasi(id_periode) {
         const conn = await db.getConnection();
 
@@ -252,7 +245,6 @@ const waspasModel = {
                 return { ok: false, alasan: 'TIDAK_ADA_HASIL' };
             }
 
-            // Pastikan hasil masih sesuai dengan jumlah siswa yang berminat.
             const [[{ jumlahBerminat }]] = await conn.query(
                 `SELECT COUNT(*) AS jumlahBerminat
                  FROM siswa s ${JOIN_IKUT}
@@ -306,8 +298,6 @@ const waspasModel = {
         return rows;
     },
 
-    // Nama lama dipertahankan agar controller lain (kriteria/FUCOM/nilai/lockHelper) tetap jalan.
-    // Artinya: "apakah periode sudah difinalisasi".
     async checkAdaSiswaLulus(id_periode) {
         return waspasModel.isFinal(id_periode);
     },
@@ -315,9 +305,6 @@ const waspasModel = {
         return waspasModel.isFinal(id_periode);
     },
 
-    // Panggil setiap ada perubahan yang mempengaruhi ranking
-    // (nilai, minat, data siswa, kriteria, bobot). Selama belum final,
-    // hasil lama dihapus dan perlu dihitung ulang.
     async invalidateHasilJikaAda(id_periode) {
         const sudahFinal = await waspasModel.isFinal(id_periode);
         if (!sudahFinal) {

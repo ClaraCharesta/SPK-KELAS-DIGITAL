@@ -16,7 +16,6 @@ function esc(teks) {
         .replace(/"/g, '&quot;');
 }
 
-// data = { tahunAjaran, tanggalSelesaiText, sisaHari, peran, tugas: [string], linkApp }
 async function sendPengingatPeriodeEmail(toEmail, namaUser, data) {
     const daftarTugas = data.tugas.map(t => `<li style="margin-bottom:6px;">${esc(t)}</li>`).join('');
     const tombolLink = data.linkApp

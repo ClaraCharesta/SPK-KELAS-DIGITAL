@@ -1,5 +1,4 @@
 <script>
-// Pastikan meta viewport ada, supaya aturan layar kecil (HP) benar-benar aktif di Android.
 (function () {
     try {
         if (!document.querySelector('meta[name="viewport"]')) {
@@ -161,11 +160,10 @@
             <span>Logout</span>
         </a>
 
-        <form id="logoutForm" action="/logout" method="GET" style="display:none;"></form>
+        <form id="logoutForm" action="/logout" method="POST" class="u-style-c8be1ccba6"><input type="hidden" name="_csrf" value="<%= csrfToken %>"></form>
     </div>
 </div>
 
-<!-- Hanya tampil di HP: lapisan gelap + tombol menu melayang -->
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 <button type="button" class="sidebar-fab" id="sidebarToggle" aria-label="Buka menu" aria-controls="appSidebar" aria-expanded="false">
     <i class="bi bi-list"></i>
@@ -186,7 +184,6 @@
         return sidebar.classList.contains('open');
     }
 
-    // Tutup drawer tanpa menyentuh riwayat browser (dipakai saat pindah halaman / tombol Back)
     function tutupLangsung() {
         sidebar.classList.remove('open');
         overlay.classList.remove('show');
@@ -201,7 +198,6 @@
         document.body.classList.add('sidebar-open');
         btnBuka.setAttribute('aria-expanded', 'true');
 
-        // Supaya tombol Back di Android menutup drawer dulu
         if (!historyDipush) {
             try { history.pushState({ sidebar: true }, ''); historyDipush = true; } catch (e) {}
         }
@@ -212,7 +208,6 @@
         }
     }
 
-    // Tutup lewat tombol X / overlay / geser / Esc
     function tutup() {
         if (!terbuka()) return;
         tutupLangsung();
@@ -222,14 +217,12 @@
         }
     }
 
-    // Satu-satunya pendaftaran klik untuk tombol menu
     btnBuka.addEventListener('click', function () {
         if (terbuka()) tutup(); else buka();
     });
     if (btnTutup) btnTutup.addEventListener('click', tutup);
     overlay.addEventListener('click', tutup);
 
-    // Saat salah satu menu diketuk: tutup tampilan saja, biarkan halaman berpindah
     sidebar.querySelectorAll('.sidebar-menu a, .sidebar-footer a').forEach(function (a) {
         a.addEventListener('click', function () {
             historyDipush = false;
@@ -237,7 +230,6 @@
         });
     });
 
-    // Tombol Back Android
     window.addEventListener('popstate', function () {
         if (terbuka()) {
             historyDipush = false;
@@ -245,12 +237,10 @@
         }
     });
 
-    // Tombol Esc
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') tutup();
     });
 
-    // Geser: dari tepi kiri untuk membuka, geser ke kiri untuk menutup
     var startX = 0, startY = 0, melacak = false;
 
     document.addEventListener('touchstart', function (e) {
@@ -273,7 +263,6 @@
         else if (terbuka() && dx < 0) tutup();
     }, { passive: true });
 
-    // Layar berubah ke ukuran desktop, atau halaman dipulihkan dari cache: pastikan tertutup
     function saatUkuranBerubah() { if (!mq.matches) tutupLangsung(); }
     if (mq.addEventListener) mq.addEventListener('change', saatUkuranBerubah);
     else if (mq.addListener) mq.addListener(saatUkuranBerubah);

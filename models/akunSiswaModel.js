@@ -1,11 +1,9 @@
 const crypto = require('crypto');
 const db = require('../config/database');
 
-// Mendukung koneksi mysql2 pool maupun promise pool.
 const raw = db.pool || db;
 const pool = typeof raw.promise === 'function' ? raw.promise() : raw;
 
-// Nama kriteria yang dijawab sendiri oleh siswa (harus sama dengan tabel kriteria).
 const KRITERIA_SISWA = [
     'Minat Belajar Teknologi',
     'Kepemilikan Perangkat Digital',
@@ -13,10 +11,6 @@ const KRITERIA_SISWA = [
     'Kemampuan Komputer'
 ];
 
-// ---------------------------------------------------------------------------
-// Enkripsi password awal (untuk cetak kartu). AES-256-GCM.
-// Set KARTU_SECRET di .env.
-// ---------------------------------------------------------------------------
 function kunciEnkripsi() {
     return crypto
         .createHash('sha256')
@@ -44,7 +38,6 @@ function dekripsi(nilai) {
     }
 }
 
-// Hasil dianggap final jika periode sudah selesai (hasil + periode difinalisasi bersamaan).
 function hitungHasilFinal(row) {
     return row.status_penyelesaian === 'selesai';
 }
@@ -52,9 +45,6 @@ function hitungHasilFinal(row) {
 const akunSiswaModel = {
     KRITERIA_SISWA,
 
-    // =========================================================
-    // PERIODE DAN DATA AKUN
-    // =========================================================
 
     async getPeriodeAktifId() {
         const [rows] = await pool.query(
@@ -85,8 +75,6 @@ const akunSiswaModel = {
         return rows;
     },
 
-    // rows: [{ id_siswa, username, passwordHash, passwordAwal }]
-    // Akun + password awal terenkripsi dibuat dalam satu transaksi.
     async createBulk(rows) {
         if (!Array.isArray(rows) || rows.length === 0) return 0;
 
@@ -127,8 +115,6 @@ const akunSiswaModel = {
         }
     },
 
-    // Siswa yang SUDAH punya nilai otomatis dianggap berminat
-    // (tidak perlu menunggu respons siswa). Mengembalikan jumlah siswa yang diubah.
     async syncMinatDariNilai(id_periode) {
         const [hasil] = await pool.query(
             `UPDATE akun_siswa a
@@ -162,7 +148,6 @@ const akunSiswaModel = {
         return rows.length ? rows[0] : null;
     },
 
-    // Reset password oleh operator (password harus sudah berupa hash).
     async updatePassword(id_siswa, passwordHash) {
         const [hasil] = await pool.query(
             `UPDATE akun_siswa
@@ -181,7 +166,6 @@ const akunSiswaModel = {
         return hasil.affectedRows;
     },
 
-    // Data satu kartu. password_awal = null jika siswa sudah mengganti password.
     async getDataKartu(id_siswa) {
         const [rows] = await pool.query(
             `SELECT s.id_siswa, s.id_periode, s.nama, s.nisn, s.sekolah_asal,
@@ -200,7 +184,6 @@ const akunSiswaModel = {
         return r;
     },
 
-    // Semua kartu pada satu periode.
     async getDataKartuSemua(id_periode) {
         const [rows] = await pool.query(
             `SELECT s.id_siswa, s.id_periode, s.nama, s.nisn, s.sekolah_asal,
@@ -219,9 +202,6 @@ const akunSiswaModel = {
         });
     },
 
-    // =========================================================
-    // LOGIN DAN DETAIL PORTAL SISWA
-    // =========================================================
 
     async findForLogin(username) {
         const [rows] = await pool.query(
@@ -281,7 +261,6 @@ const akunSiswaModel = {
         return hasil.affectedRows;
     },
 
-    // Siswa mengganti password sendiri.
     async updatePasswordSendiri(id_akun_siswa, passwordHash) {
         const [hasil] = await pool.query(
             `UPDATE akun_siswa
@@ -292,9 +271,6 @@ const akunSiswaModel = {
         return hasil.affectedRows;
     },
 
-    // =========================================================
-    // JAWABAN KRITERIA SISWA
-    // =========================================================
 
     async getJawaban(id_siswa, id_periode) {
         const [rows] = await pool.query(
@@ -317,16 +293,12 @@ const akunSiswaModel = {
         return hasil;
     },
 
-    // Simpan jawaban siswa + tandai 'berminat' dalam satu transaksi.
-    // Error kode: SISWA_TIDAK_DITEMUKAN, PERIODE_TERKUNCI, AKUN_TIDAK_AKTIF,
-    // MINAT_DITOLAK, KRITERIA_TIDAK_LENGKAP, NILAI_KRITERIA_TIDAK_VALID.
     async simpanJawaban(id_siswa, id_periode, jawaban) {
         const conn = await pool.getConnection();
 
         try {
             await conn.beginTransaction();
 
-            // Kunci bersama baris periode: finalisasi (FOR UPDATE) akan menunggu.
             const [periodeRows] = await conn.query(
                 `SELECT status_penyelesaian, status_periode
                  FROM periode_seleksi WHERE id_periode = ? LOCK IN SHARE MODE`,
@@ -410,9 +382,6 @@ const akunSiswaModel = {
         }
     },
 
-    // Siswa menekan "Ya, saya yakin": status langsung 'berminat' (belum perlu isi form).
-    // Hanya bisa jika masih belum_respon, akun aktif, dan periode aktif belum final.
-    // Return jumlah baris yang berubah (0 = tidak memenuhi syarat).
     async setBerminat(id_siswa) {
         const [hasil] = await pool.query(
             `UPDATE akun_siswa a
@@ -430,8 +399,6 @@ const akunSiswaModel = {
         return hasil.affectedRows;
     },
 
-    // Siswa menyatakan tidak berminat: akun dinonaktifkan, data tetap disimpan.
-    // Hanya bisa jika masih belum_respon dan periode belum final.
     async setTidakBerminat(id_siswa) {
         const [hasil] = await pool.query(
             `UPDATE akun_siswa a
@@ -449,9 +416,6 @@ const akunSiswaModel = {
         return hasil.affectedRows;
     },
 
-    // =========================================================
-    // RINGKASAN HALAMAN ADMIN
-    // =========================================================
 
     async ringkasan(id_periode) {
         const [[r]] = await pool.query(

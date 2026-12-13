@@ -1,0 +1,27 @@
+
+        .nama-otomatis-box {
+            display: flex; align-items: center; gap: 10px; background: #f4f7fb; border: 1.5px solid #dcdfe6;
+            border-radius: 10px; padding: 10px 14px; color: #0b2545; font-weight: 600; font-size: 15px;
+        }
+        .nama-otomatis-box i { color: #1d4ed8; }
+        .nama-otomatis-box .kunci { margin-left: auto; color: #9aa5b8; font-size: 13px; }
+        .nama-otomatis-catatan { font-size: 12px; color: #6b7685; margin-top: 6px; }
+
+
+        .input-nilai-fucom {
+            width: 140px; padding: 9px 12px; border: 1.5px solid #dcdfe6; border-radius: 8px;
+            font-size: 15px; font-family: inherit; outline: none; background: #fff;
+        }
+        .input-nilai-fucom:focus { border-color: #1d4ed8; box-shadow: 0 0 0 3px rgba(29, 78, 216, .12); }
+        .input-nilai-fucom.tidak-valid { border-color: #e74c3c; }
+
+
+        .tabel-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        @media (max-width: 640px) {
+            .panel-header-row { flex-wrap: wrap; gap: 10px; }
+            .panel-header-row .btn-primary { width: 100%; justify-content: center; }
+            .banner-inkonsisten { flex-direction: column; align-items: stretch; gap: 10px; }
+            .banner-inkonsisten .aksi { display: flex; gap: 8px; flex-wrap: wrap; }
+            .banner-inkonsisten .aksi button { flex: 1; }
+            .modal-footer { flex-wrap: wrap; gap: 8px; }
+        }

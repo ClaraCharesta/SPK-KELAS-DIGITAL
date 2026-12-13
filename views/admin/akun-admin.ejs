@@ -3,220 +3,8 @@
 <head>
     <title>Kelola Akun Operator dan Kepala Sekolah</title>
     <%- include('../partials/head') %>
-    <style>
-        /* Biar teks badge role & status tidak turun baris (contoh: "Kepala Sekolah" jadi 2 baris) */
-        .badge {
-            white-space: nowrap;
-            display: inline-block;
-        }
+    <link rel="stylesheet" href="/css/view-admin-akun-admin.css">
 
-        /* ===== TABEL: bisa digeser kanan-kiri ===== */
-        .table-scroll {
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-            border: 1px solid #eceff4;
-            border-radius: 10px;
-            background: #fff;
-        }
-        .table-scroll::-webkit-scrollbar {
-            height: 8px;
-        }
-        .table-scroll::-webkit-scrollbar-track {
-            background: #f1f3f7;
-            border-radius: 8px;
-        }
-        .table-scroll::-webkit-scrollbar-thumb {
-            background: #c5cbd6;
-            border-radius: 8px;
-        }
-        .table-scroll::-webkit-scrollbar-thumb:hover {
-            background: #a9b1bf;
-        }
-        .table-scroll .data-table {
-            width: 100%;
-            min-width: 1050px;
-            border-collapse: separate;
-            border-spacing: 0;
-            margin: 0;
-        }
-        .table-scroll .data-table thead th {
-            background: #f7f9fc;
-            color: #5b6577;
-            font-size: 12px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-            padding: 13px 16px;
-            text-align: left;
-            border-bottom: 1px solid #e6eaf0;
-            white-space: nowrap;
-        }
-        .table-scroll .data-table tbody td {
-            padding: 13px 16px;
-            font-size: 14px;
-            vertical-align: middle;
-            white-space: nowrap;
-            border-bottom: 1px solid #f0f2f6;
-            background: #fff;
-        }
-        .table-scroll .data-table tbody tr:last-child td {
-            border-bottom: none;
-        }
-        .table-scroll .data-table tbody tr:hover td {
-            background: #f8faff;
-        }
-        .data-table td.no-cell {
-            width: 50px;
-            color: #8a93a3;
-            text-align: center;
-        }
-        .data-table th.no-head {
-            text-align: center;
-        }
-        .data-table td.nama-cell {
-            font-weight: 600;
-            color: #2b3445;
-        }
-        .data-table td.email-cell {
-            max-width: 240px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            color: #4a5568;
-        }
-        /* Kolom Aksi menempel di kanan saat tabel digeser */
-        .table-scroll .data-table th.aksi-head,
-        .table-scroll .data-table td.action-cell {
-            position: sticky;
-            right: 0;
-            box-shadow: -6px 0 8px -6px rgba(0, 0, 0, 0.12);
-        }
-        .table-scroll .data-table th.aksi-head {
-            background: #f7f9fc;
-            z-index: 2;
-        }
-        .table-scroll .data-table td.action-cell {
-            background: #fff;
-            z-index: 1;
-        }
-        .table-scroll .data-table tbody tr:hover td.action-cell {
-            background: #f8faff;
-        }
-        .data-table td.action-cell {
-            white-space: nowrap;
-        }
-        .data-table td.action-cell form {
-            display: inline-block;
-            vertical-align: middle;
-        }
-
-        .pwd-input-wrap {
-            position: relative;
-        }
-        .pwd-input-wrap input {
-            padding-right: 38px;
-        }
-        .pwd-toggle-eye {
-            position: absolute;
-            right: 10px;
-            top: 50%;
-            transform: translateY(-50%);
-            cursor: pointer;
-            color: #999;
-            font-size: 15px;
-            user-select: none;
-        }
-        .pwd-toggle-eye:hover {
-            color: #555;
-        }
-        .pwd-hint {
-            font-size: 11px;
-            color: #999;
-            margin-top: 4px;
-        }
-        .pwd-hint.ok {
-            color: #2ecc71;
-        }
-        .pwd-hint.bad {
-            color: #e74c3c;
-        }
-        input.pwd-valid {
-            border-color: #2ecc71;
-        }
-        input.pwd-invalid {
-            border-color: #e74c3c;
-        }
-        .nip-hint {
-            font-size: 11px;
-            color: #999;
-            margin-top: 4px;
-        }
-        .nip-hint.bad {
-            color: #e74c3c;
-        }
-        .field-hint {
-            font-size: 11px;
-            color: #999;
-            margin-top: 4px;
-        }
-        .field-hint.bad {
-            color: #e74c3c;
-        }
-        input.field-invalid {
-            border-color: #e74c3c;
-        }
-        .tag-wajib {
-            color: #e74c3c;
-            font-weight: 700;
-        }
-        .tag-opsional {
-            color: #999;
-            font-weight: 400;
-            font-size: 11px;
-        }
-        .role-hint {
-            font-size: 11px;
-            color: #b35c00;
-            background: #fdf1de;
-            border-radius: 6px;
-            padding: 6px 8px;
-            margin-top: 6px;
-            display: none;
-        }
-        .role-hint.tampil {
-            display: block;
-        }
-        /* Dropdown role dikunci (dipakai untuk akun Admin di form Edit) */
-        select.role-terkunci {
-            background: #f1f3f7;
-            color: #6b7280;
-            cursor: not-allowed;
-            pointer-events: none;
-        }
-        .role-lock-hint {
-            font-size: 11px;
-            color: #6b7280;
-            margin-top: 4px;
-            display: none;
-        }
-        .role-lock-hint.tampil {
-            display: block;
-        }
-        .info-kepsek {
-            font-size: 13px;
-            color: #444;
-            background: #f4f8ff;
-            border: 1px solid #d6e4ff;
-            border-radius: 8px;
-            padding: 10px 14px;
-            margin-bottom: 14px;
-        }
-        .info-kepsek.kosong {
-            background: #fdf1de;
-            border-color: #f5d9a8;
-            color: #b35c00;
-        }
-    </style>
 </head>
 <body>
     <div class="app-layout">
@@ -233,7 +21,7 @@
                 <div class="panel">
                     <div class="panel-header-row">
                         <div class="panel-header">
-                            <div class="stat-icon icon-blue" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-people-fill"></i></div>
+                            <div class="stat-icon icon-blue u-style-fef8f8f8f0"><i class="bi bi-people-fill"></i></div>
                             <h3>Daftar Akun Admin & Kepala Sekolah</h3>
                         </div>
                         <button class="btn-primary" onclick="bukaModalTambah()">
@@ -298,18 +86,18 @@
                                         </span>
                                     </td>
                                     <td class="action-cell">
-                                        <button class="btn-icon" title="Edit" onclick='bukaModalEdit(<%- JSON.stringify(u) %>)'>
+                                        <button class="btn-icon js-edit-user" title="Edit" data-user="<%= JSON.stringify({ id_user: u.id_user, nama: u.nama, username: u.username, email: u.email, role: u.role, nip: u.nip }) %>">
                                             <i class="bi bi-pencil-square"></i>
                                         </button>
-                                        <button class="btn-icon" title="Reset Password" onclick='bukaModalReset(<%= u.id_user %>, "<%= u.nama %>")'>
+                                        <button class="btn-icon js-reset-user" title="Reset Password" data-user="<%= JSON.stringify({ id_user: u.id_user, nama: u.nama }) %>">
                                             <i class="bi bi-key-fill"></i>
                                         </button>
-                                        <form action="/admin/akun-admin/toggle-status/<%= u.id_user %>" method="POST" style="display:inline;">
+                                        <form class="u-style-0cd28ce9ba" action="/admin/akun-admin/toggle-status/<%= u.id_user %>" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                             <button type="submit" class="btn-icon" title="<%= u.status_aktif ? 'Nonaktifkan' : 'Aktifkan' %>">
                                                 <i class="bi bi-toggle-<%= u.status_aktif ? 'on' : 'off' %>"></i>
                                             </button>
                                         </form>
-                                        <form action="/admin/akun-admin/delete/<%= u.id_user %>" method="POST" style="display:inline;" onsubmit="return confirmDelete(this,'Yakin ingin menghapus akun ini?');">
+                                        <form class="u-style-0cd28ce9ba" action="/admin/akun-admin/delete/<%= u.id_user %>" method="POST" onsubmit="return confirmDelete(this,'Yakin ingin menghapus akun ini?');"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                             <button type="submit" class="btn-icon btn-icon-danger" title="Hapus">
                                                 <i class="bi bi-trash-fill"></i>
                                             </button>
@@ -325,14 +113,13 @@
             </div>
         </div>
     </div>
-    <!-- Modal Tambah Akun -->
     <div class="modal-overlay" id="modalTambah">
         <div class="modal-box">
             <div class="modal-header">
                 <h3><i class="bi bi-person-plus-fill"></i> Tambah Akun Baru</h3>
                 <button class="modal-close" onclick="document.getElementById('modalTambah').style.display='none'">&times;</button>
             </div>
-            <form action="/admin/akun-admin/create" method="POST" id="formTambah" autocomplete="off" novalidate onsubmit="return validasiPasswordForm(this, false)">
+            <form action="/admin/akun-admin/create" method="POST" id="formTambah" autocomplete="off" novalidate onsubmit="return validasiPasswordForm(this, false)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <label>Nama Lengkap</label>
                 <input type="text" name="nama" id="tambah_nama" required maxlength="100" autocomplete="off"
                     placeholder="Contoh: Desi Wahyuni, S.Pd">
@@ -385,14 +172,13 @@
             </form>
         </div>
     </div>
-    <!-- Modal Edit Akun -->
     <div class="modal-overlay" id="modalEdit">
         <div class="modal-box">
             <div class="modal-header">
                 <h3><i class="bi bi-pencil-square"></i> Edit Akun</h3>
                 <button class="modal-close" onclick="document.getElementById('modalEdit').style.display='none'">&times;</button>
             </div>
-            <form action="/admin/akun-admin/update" method="POST" id="formEdit" autocomplete="off" novalidate onsubmit="return validasiPasswordForm(this, true)">
+            <form action="/admin/akun-admin/update" method="POST" id="formEdit" autocomplete="off" novalidate onsubmit="return validasiPasswordForm(this, true)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <input type="hidden" name="id_user" id="edit_id_user">
                 <label>Nama Lengkap</label>
                 <input type="text" name="nama" id="edit_nama" required maxlength="100" autocomplete="off">
@@ -408,7 +194,6 @@
                 <p class="field-hint" id="edit_email_hint">Gunakan format email yang valid, tanpa spasi atau koma.</p>
 
                 <label>Role</label>
-                <!-- Opsi role diisi ulang lewat JS (terapkanOpsiRoleEdit): akun Admin = terkunci "Admin", akun lain = Operator / Kepala Sekolah -->
                 <select name="role" id="edit_role" required>
                     <option value="operator">Operator</option>
                     <option value="kepsek">Kepala Sekolah</option>
@@ -442,16 +227,15 @@
             </form>
         </div>
     </div>
-    <!-- Modal Reset Password -->
     <div class="modal-overlay" id="modalReset">
         <div class="modal-box">
             <div class="modal-header">
                 <h3><i class="bi bi-key-fill"></i> Reset Password</h3>
                 <button class="modal-close" onclick="document.getElementById('modalReset').style.display='none'">&times;</button>
             </div>
-            <form action="/admin/akun-admin/reset-password" method="POST" autocomplete="off">
+            <form action="/admin/akun-admin/reset-password" method="POST" autocomplete="off"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <input type="hidden" name="id_user" id="reset_id_user">
-                <p style="margin-bottom:15px; color:#666; font-size:14px;">Reset password untuk: <strong id="reset_nama"></strong></p>
+                <p class="u-style-e335e64308">Reset password untuk: <strong id="reset_nama"></strong></p>
                 <label>Password Baru</label>
                 <div class="pwd-input-wrap">
                     <input type="password" name="newPassword" id="reset_newPassword" required placeholder="Minimal 6 karakter" minlength="6" autocomplete="new-password">
@@ -465,23 +249,15 @@
         </div>
     </div>
     <script>
-        // Kepala Sekolah yang sedang aktif (null jika belum ada). Dipakai untuk peringatan di sisi browser.
-        // Validasi yang sebenarnya tetap dilakukan di server.
-        const KEPSEK_AKTIF = <%- JSON.stringify(typeof kepsekAktif !== 'undefined' ? kepsekAktif : null).replace(/</g, '\\u003c') %>;
+        const KEPSEK_AKTIF = <%- safeJson(typeof kepsekAktif !== 'undefined' ? kepsekAktif : null) %>;
 
-        // Data akun yang sudah ada, dipakai untuk cek duplikat di sisi browser.
-        // Validasi duplikat yang sebenarnya tetap harus ada di server / database.
-        const DATA_AKUN = <%- JSON.stringify(users.map(function(x) {
+        const DATA_AKUN = <%- safeJson(users.map(function(x) {
             return { id: x.id_user, nama: x.nama, username: x.username, email: x.email };
-        })).replace(/</g, '\\u003c') %>;
+        })) %>;
 
-        // Role akun yang sedang diedit sebelum diubah di form.
         let editRoleAsal = '';
 
-        // ===== Aturan format =====
-        // Nama: harus diawali huruf, hanya huruf, spasi, koma, titik (untuk gelar).
         const REGEX_NAMA = /^[A-Za-z][A-Za-z .,]*$/;
-        // Email: format umum, tanpa spasi/koma/simbol aneh.
         const REGEX_EMAIL = /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}$/;
         const REGEX_NIP = /^[0-9]{18}$/;
 
@@ -494,7 +270,6 @@
             el.className = 'field-hint' + (bad ? ' bad' : '');
         }
 
-        // Cari akun lain yang punya nilai sama. Saat edit, akun itu sendiri diabaikan.
         function adaDuplikat(field, nilai, idSendiri) {
             const target = nilai.trim().toLowerCase();
             if (target === '') return false;
@@ -510,7 +285,6 @@
             return v === '' ? null : Number(v);
         }
 
-        // ===== Cek per field (mengembalikan true jika valid) =====
         function cekNama(prefix, tampilkanKosong) {
             const el = document.getElementById(prefix + '_nama');
             const hint = document.getElementById(prefix + '_nama_hint');
@@ -624,7 +398,6 @@
             const form = document.getElementById('formTambah');
             form.reset();
 
-            // Kosongkan lagi setelah jeda singkat, untuk berjaga-jaga dari autofill browser
             const kosongkan = function() {
                 ['tambah_nama', 'tambah_username', 'tambah_email', 'tambah_nip', 'tambah_password', 'tambah_confirmPassword'].forEach(function(id) {
                     document.getElementById(id).value = '';
@@ -634,7 +407,6 @@
             setTimeout(kosongkan, 100);
             setTimeout(kosongkan, 400);
 
-            // Pasang kembali readonly (dilepas saat fokus) supaya autofill tidak mengisi
             ['tambah_username', 'tambah_email', 'tambah_password', 'tambah_confirmPassword'].forEach(function(id) {
                 document.getElementById(id).setAttribute('readonly', 'readonly');
             });
@@ -645,9 +417,6 @@
             document.getElementById('modalTambah').style.display = 'flex';
         }
 
-        // ===== ROLE DI FORM EDIT =====
-        // - Akun Admin  : dropdown dikunci, hanya berisi "Admin" (role Admin tidak bisa diubah).
-        // - Akun lainnya: dropdown hanya berisi Operator dan Kepala Sekolah.
         function terapkanOpsiRoleEdit(roleAsal) {
             const selectEl = document.getElementById('edit_role');
             const lockHintEl = document.getElementById('edit_role_lock_hint');
@@ -691,15 +460,12 @@
             document.getElementById('modalReset').style.display = 'flex';
         }
 
-        // ===== KEPSEK HANYA BOLEH 1 YANG AKTIF =====
-        // Return true jika memilih role kepsek akan bentrok dengan kepsek aktif yang sudah ada.
         function kepsekBentrok(prefix) {
             if (!KEPSEK_AKTIF) return false;
 
             const role = document.getElementById(prefix + '_role').value;
             if (role !== 'kepsek') return false;
 
-            // Saat edit: akun yang SUDAH kepsek aktif tidak dianggap bentrok dengan dirinya sendiri.
             if (prefix === 'edit' && editRoleAsal === 'kepsek') return false;
 
             return true;
@@ -718,7 +484,6 @@
             }
         }
 
-        // ===== NIP: wajib untuk Kepala Sekolah, opsional untuk role lain =====
         function terapkanAturanNip(prefix) {
             const role = document.getElementById(prefix + '_role').value;
             const nipEl = document.getElementById(prefix + '_nip');
@@ -749,27 +514,22 @@
                 terapkanPeringatanKepsek(prefix);
             });
 
-            // Hanya angka, tanpa spasi
             nipEl.addEventListener('input', function() {
                 this.value = this.value.replace(/[^0-9]/g, '');
             });
 
-            // Nama: hanya huruf, spasi, koma, titik (angka & simbol lain otomatis dibuang)
             namaEl.addEventListener('input', function() {
                 this.value = this.value.replace(/[^A-Za-z .,]/g, '').replace(/^[^A-Za-z]+/, '');
                 cekNama(prefix, false);
             });
 
-            // Username: tanpa spasi
             usernameEl.addEventListener('input', function() {
                 this.value = this.value.replace(/\s/g, '');
                 cekUsername(prefix, false);
             });
 
-            // Email: hanya karakter email yang wajar (koma, spasi, dll otomatis dibuang)
             emailEl.addEventListener('input', function() {
                 this.value = this.value.replace(/[^A-Za-z0-9._%+\-@]/g, '');
-                // Hanya boleh satu tanda @
                 const bagian = this.value.split('@');
                 if (bagian.length > 2) {
                     this.value = bagian[0] + '@' + bagian.slice(1).join('');
@@ -781,7 +541,6 @@
             terapkanPeringatanKepsek(prefix);
         });
 
-        // Validasi NIP sebelum form dikirim. Return true jika valid.
         function validasiNipForm(form, prefix) {
             const role = form.role.value;
             const nip = form.nip.value.trim();
@@ -802,7 +561,6 @@
             return true;
         }
 
-        // Toggle show/hide untuk semua field password yang punya ikon mata
         document.querySelectorAll('.pwd-toggle-eye').forEach(function(eyeEl) {
             eyeEl.addEventListener('click', function() {
                 const targetInput = document.getElementById(this.getAttribute('data-target'));
@@ -819,12 +577,9 @@
             });
         });
 
-        // Validasi nama + username + email + kepsek 1 aktif + NIP + kecocokan password sebelum form dikirim.
-        // isEdit = true berarti password boleh dikosongkan (artinya tidak diubah).
         function validasiPasswordForm(form, isEdit) {
             const prefix = isEdit ? 'edit' : 'tambah';
 
-            // Rapikan nama (spasi ganda dihapus) sebelum dikirim
             form.nama.value = rapikanNama(form.nama.value);
             form.username.value = form.username.value.trim();
             form.email.value = form.email.value.trim();
@@ -865,7 +620,6 @@
             const hintEl = isEdit ? document.getElementById('edit_pwd_hint') : document.getElementById('tambah_pwd_hint');
 
             if (isEdit && password === '' && confirmPassword === '') {
-                // Edit: kedua kolom kosong -> password tidak diubah, form boleh dikirim
                 return true;
             }
 
@@ -885,7 +639,6 @@
             return true;
         }
 
-        // Validasi real-time (opsional, biar user langsung tau sebelum submit)
         function pasangValidasiRealtime(passwordId, confirmId, hintId) {
             const passwordEl = document.getElementById(passwordId);
             const confirmEl = document.getElementById(confirmId);
@@ -916,6 +669,18 @@
         }
         pasangValidasiRealtime('tambah_password', 'tambah_confirmPassword', 'tambah_pwd_hint');
         pasangValidasiRealtime('edit_password', 'edit_confirmPassword', 'edit_pwd_hint');
+
+        document.querySelectorAll('.js-edit-user').forEach(function (button) {
+            button.addEventListener('click', function () {
+                bukaModalEdit(JSON.parse(button.dataset.user));
+            });
+        });
+        document.querySelectorAll('.js-reset-user').forEach(function (button) {
+            button.addEventListener('click', function () {
+                const user = JSON.parse(button.dataset.user);
+                bukaModalReset(user.id_user, user.nama);
+            });
+        });
     </script>
 </body>
 </html>

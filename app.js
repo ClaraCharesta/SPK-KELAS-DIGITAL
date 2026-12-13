@@ -1,8 +1,11 @@
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 
 const express = require('express');
 const session = require('express-session');
 const path = require('path');
+const safeJson = require('./utils/safeJson');
+const MySQLSessionStore = require('./config/mysqlSessionStore');
+const { csrfProtection } = require('./middlewares/csrfProtection');
 
 const db = require('./config/database');
 
@@ -30,19 +33,43 @@ const pengingatService = require('./services/pengingatService');
 
 process.on('unhandledRejection', (reason, promise) => {
     console.error('UNHANDLED REJECTION! Alasan:', reason);
+    throw reason;
 });
 
 process.on('uncaughtException', (err) => {
     console.error('UNCAUGHT EXCEPTION! Error:', err);
+    process.exit(1);
 });
 
 const app = express();
+app.locals.safeJson = safeJson;
+if (process.env.TRUST_PROXY) {
+    const trustProxy = process.env.TRUST_PROXY.toLowerCase() === 'true'
+        ? true
+        : Number(process.env.TRUST_PROXY);
+    if (trustProxy !== true && (!Number.isInteger(trustProxy) || trustProxy < 1)) {
+        throw new Error('TRUST_PROXY harus bernilai true atau jumlah proxy tepercaya positif.');
+    }
+    app.set('trust proxy', trustProxy);
+}
+
+app.disable('x-powered-by');
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
+app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+app.use(express.json({ limit: '100kb' }));
+app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    if (process.env.NODE_ENV === 'production' && req.secure) {
+        res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
+    }
+    next();
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
 const COOKIE_MAX_AGE_MS = Math.max(
@@ -50,18 +77,23 @@ const COOKIE_MAX_AGE_MS = Math.max(
     cfg.KONFIGURASI.staf.absolutMs
 ) + (5 * 60 * 1000);
 
+const sessionStore = new MySQLSessionStore(COOKIE_MAX_AGE_MS);
+
 app.use(session({
+    store: sessionStore,
     name: cfg.SESSION_COOKIE_NAME,
-    secret: process.env.SESSION_SECRET,
+    secret: cfg.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     cookie: {
         httpOnly: true,
         sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
         maxAge: COOKIE_MAX_AGE_MS
     }
 }));
 
+app.use(csrfProtection);
 app.use(userIdleTimeout);
 
 const JEDA_SINKRON_MS = 2000;
@@ -170,7 +202,9 @@ app.use('/operator', operatorRoutes);
 app.use('/kepsek', kepsekRoutes);
 app.use('/', profileRoutes);
 
-pengingatService.mulaiJadwal();
+if (process.env.DISABLE_SCHEDULED_JOBS !== 'true') {
+    pengingatService.mulaiJadwal();
+}
 
 const PORT = process.env.PORT || 3000;
 

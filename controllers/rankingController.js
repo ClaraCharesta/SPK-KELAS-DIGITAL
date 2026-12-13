@@ -15,12 +15,6 @@ const rankingController = {
 
             const hasilRanking = await waspasModel.getHasilRanking(periode.id_periode);
 
-            // ================================================================
-            // Sisipkan nilai WSM & WPM ke tiap baris hasilRanking dengan
-            // menghitung ulang WASPAS dari data siswa/kriteria/bobot saat ini
-            // (detail WSM/WPM tidak disimpan ke database, hanya nilai_akhir_q
-            // & ranking yang tersimpan lewat waspasModel.saveHasil()).
-            // ================================================================
             if (hasilRanking.length > 0) {
                 try {
                     const siswaData = await waspasModel.getSiswaWithNilai(periode.id_periode);

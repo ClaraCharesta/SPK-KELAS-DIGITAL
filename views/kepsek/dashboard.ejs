@@ -3,105 +3,8 @@
 <head>
     <title>Dashboard Kepala Sekolah</title>
     <%- include('../partials/head') %>
-    <style>
-        .kp-banner {
-            display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
-            background: linear-gradient(135deg, #0b2545 0%, #1d4ed8 100%);
-            color: #fff; border-radius: 16px; padding: 24px 28px; margin-bottom: 22px;
-            box-shadow: 0 8px 24px rgba(29, 78, 216, .22);
-        }
-        .kp-banner-icon {
-            width: 56px; height: 56px; border-radius: 14px; flex-shrink: 0;
-            background: rgba(255, 255, 255, .16); display: flex; align-items: center;
-            justify-content: center; font-size: 28px;
-        }
-        .kp-banner-teks { flex: 1; min-width: 220px; }
-        .kp-banner-teks h2 { margin: 0 0 6px; font-size: 22px; font-weight: 700; color: #fff; }
-        .kp-banner-teks p { margin: 0; font-size: 14px; color: rgba(255, 255, 255, .85); line-height: 1.5; }
-        .kp-banner-badge {
-            background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .28);
-            border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 600;
-            white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
-        }
+    <link rel="stylesheet" href="/css/view-kepsek-dashboard.css">
 
-        .kp-stat-grid {
-            display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-bottom: 22px;
-        }
-        .kp-stat {
-            background: #fff; border-radius: 16px; padding: 20px 22px;
-            display: flex; align-items: center; gap: 16px;
-            border: 1px solid #e8ecf3; box-shadow: 0 2px 10px rgba(11, 37, 69, .05);
-            position: relative; overflow: hidden; transition: transform .15s, box-shadow .15s;
-        }
-        .kp-stat:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(11, 37, 69, .09); }
-        .kp-stat::before {
-            content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
-            background: var(--kp-warna);
-        }
-        .kp-stat-ikon {
-            width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0;
-            display: flex; align-items: center; justify-content: center; font-size: 24px;
-            background: var(--kp-latar); color: var(--kp-warna);
-        }
-        .kp-stat h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: #6b7685; }
-        .kp-stat .kp-angka { margin: 0; font-size: 32px; font-weight: 700; color: #0b2545; line-height: 1.1; }
-        .kp-stat-merah { --kp-warna: #e74c3c; --kp-latar: #fdecea; }
-        .kp-stat-oranye { --kp-warna: #f39c12; --kp-latar: #fef3e0; }
-        .kp-stat-hijau { --kp-warna: #27ae60; --kp-latar: #e6f7ee; }
-
-        .kp-panel {
-            background: #fff; border-radius: 16px; padding: 22px 24px; margin-bottom: 22px;
-            border: 1px solid #e8ecf3; box-shadow: 0 2px 10px rgba(11, 37, 69, .05);
-        }
-        .kp-panel-judul {
-            display: flex; align-items: center; gap: 12px; margin-bottom: 18px;
-            padding-bottom: 14px; border-bottom: 1px solid #eef1f6;
-        }
-        .kp-panel-judul h3 { margin: 0; font-size: 16px; font-weight: 700; color: #0b2545; }
-        .kp-panel-judul small { display: block; font-size: 12px; color: #6b7685; font-weight: 500; margin-top: 2px; }
-        .kp-ikon {
-            width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
-            display: flex; align-items: center; justify-content: center; font-size: 17px;
-        }
-        .kp-ikon-biru { background: #e3edfd; color: #1d4ed8; }
-        .kp-ikon-ungu { background: #f0e7fb; color: #8e44ad; }
-
-        .kp-dua-kolom { display: grid; grid-template-columns: 1.4fr 1fr; gap: 22px; margin-bottom: 22px; }
-        .kp-dua-kolom .kp-panel { margin-bottom: 0; }
-
-        .kp-chart-box { position: relative; width: 100%; height: 300px; }
-        .kp-chart-box-kecil { position: relative; width: 100%; height: 300px; }
-
-        .kp-bobot-wrap { display: flex; flex-direction: column; align-items: center; gap: 18px; }
-        .kp-bobot-donut { position: relative; width: 210px; height: 210px; }
-        .kp-legend { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 8px; }
-        .kp-legend li {
-            display: flex; align-items: center; gap: 10px; font-size: 13px; color: #33415c;
-            background: #f7f9fc; border-radius: 10px; padding: 8px 12px;
-        }
-        .kp-legend .kp-titik { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
-        .kp-legend .kp-nama { flex: 1; }
-        .kp-legend b { color: #0b2545; font-size: 13px; }
-
-        .kp-kosong {
-            text-align: center; color: #8a94a6; font-size: 14px; padding: 36px 16px;
-            background: #f7f9fc; border-radius: 12px; line-height: 1.6;
-        }
-        .kp-kosong i { font-size: 30px; display: block; margin-bottom: 8px; color: #b6bfcf; }
-
-        .kp-alert { margin-bottom: 18px; }
-
-        @media (max-width: 900px) {
-            .kp-dua-kolom { grid-template-columns: 1fr; }
-        }
-        @media (max-width: 720px) {
-            .kp-stat-grid { grid-template-columns: 1fr; }
-            .kp-banner { padding: 20px; }
-            .kp-banner-teks h2 { font-size: 19px; }
-            .kp-panel { padding: 18px 16px; }
-            .kp-chart-box, .kp-chart-box-kecil { height: 260px; }
-        }
-    </style>
 </head>
 <body>
     <%
@@ -220,11 +123,11 @@
         new Chart(document.getElementById('chartRiwayatKepsek'), {
             type: 'bar',
             data: {
-                labels: <%- JSON.stringify(riwayatPeriode.map(p => p.tahun_ajaran)) %>,
+                labels: <%- safeJson(riwayatPeriode.map(p => p.tahun_ajaran)) %>,
                 datasets: [
-                    { label: 'Total Siswa', data: <%- JSON.stringify(riwayatPeriode.map(p => p.totalSiswa)) %>, backgroundColor: '#94b8f0', borderRadius: 6, maxBarThickness: 38 },
-                    { label: 'Lulus', data: <%- JSON.stringify(riwayatPeriode.map(p => p.totalLulus)) %>, backgroundColor: '#27ae60', borderRadius: 6, maxBarThickness: 38 },
-                    { label: 'Mengundurkan Diri', data: <%- JSON.stringify(riwayatPeriode.map(p => p.totalMundur)) %>, backgroundColor: '#e74c3c', borderRadius: 6, maxBarThickness: 38 }
+                    { label: 'Total Siswa', data: <%- safeJson(riwayatPeriode.map(p => p.totalSiswa)) %>, backgroundColor: '#94b8f0', borderRadius: 6, maxBarThickness: 38 },
+                    { label: 'Lulus', data: <%- safeJson(riwayatPeriode.map(p => p.totalLulus)) %>, backgroundColor: '#27ae60', borderRadius: 6, maxBarThickness: 38 },
+                    { label: 'Mengundurkan Diri', data: <%- safeJson(riwayatPeriode.map(p => p.totalMundur)) %>, backgroundColor: '#e74c3c', borderRadius: 6, maxBarThickness: 38 }
                 ]
             },
             options: {
@@ -249,7 +152,7 @@
                 labels: ['0-20', '21-40', '41-60', '61-80', '81-100'],
                 datasets: [{
                     label: 'Jumlah Siswa',
-                    data: <%- JSON.stringify(chartData.sebaranNilai) %>,
+                    data: <%- safeJson(chartData.sebaranNilai) %>,
                     backgroundColor: ['#c7d7f5', '#9dbbee', '#6f9be3', '#3f78d8', '#1d4ed8'],
                     borderRadius: 8,
                     maxBarThickness: 56
@@ -273,10 +176,10 @@
         new Chart(document.getElementById('chartBobot'), {
             type: 'doughnut',
             data: {
-                labels: <%- JSON.stringify(chartData.bobotKriteria.map(k => k.nama_kriteria)) %>,
+                labels: <%- safeJson(chartData.bobotKriteria.map(k => k.nama_kriteria)) %>,
                 datasets: [{
-                    data: <%- JSON.stringify(chartData.bobotKriteria.map(k => k.nilai_bobot)) %>,
-                    backgroundColor: <%- JSON.stringify(paletBobot) %>,
+                    data: <%- safeJson(chartData.bobotKriteria.map(k => k.nilai_bobot)) %>,
+                    backgroundColor: <%- safeJson(paletBobot) %>,
                     borderColor: '#ffffff',
                     borderWidth: 3,
                     hoverOffset: 6

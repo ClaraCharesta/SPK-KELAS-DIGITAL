@@ -22,6 +22,11 @@ const STAF_IDLE_MENIT = angkaPositif(process.env.STAF_IDLE_MENIT, 30);
 const STAF_ABSOLUT_JAM = angkaPositif(process.env.STAF_ABSOLUT_JAM, 8);
 const STAF_PERINGATAN_DETIK = angkaPositif(process.env.STAF_PERINGATAN_DETIK, 60);
 
+const SESSION_SECRET = process.env.SESSION_SECRET || '';
+if (SESSION_SECRET.length < 32) {
+    throw new Error('SESSION_SECRET wajib berisi minimal 32 karakter.');
+}
+
 module.exports = {
     KONFIGURASI: {
         siswa: buatKonfigurasi(SISWA_IDLE_MENIT, SISWA_ABSOLUT_JAM, SISWA_PERINGATAN_DETIK),
@@ -36,5 +41,6 @@ module.exports = {
 
     SISWA_PERINGATAN_MS: SISWA_PERINGATAN_DETIK * 1000,
 
-    SESSION_COOKIE_NAME: process.env.SESSION_COOKIE_NAME || 'connect.sid'
+    SESSION_COOKIE_NAME: process.env.SESSION_COOKIE_NAME || 'connect.sid',
+    SESSION_SECRET
 };

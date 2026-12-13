@@ -129,7 +129,7 @@ function userIdleTimeout(req, res, next) {
 
     const sekarang = Date.now();
 
-    
+
     if (!req.session.user.loginAt) {
         req.session.user.loginAt = sekarang;
     }

@@ -13,14 +13,14 @@
             <div class="content-wrapper">
                 <div class="panel">
                     <div class="panel-header">
-                        <div class="stat-icon icon-purple" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-archive-fill"></i></div>
+                        <div class="stat-icon icon-purple u-style-fef8f8f8f0"><i class="bi bi-archive-fill"></i></div>
                         <h3>Riwayat Periode Seleksi (Tidak Aktif)</h3>
                     </div>
 
                     <% if (periodeTertutup.length === 0) { %>
                         <p class="empty-state">Belum ada periode yang ditutup.</p>
                     <% } else { %>
-                        <select onchange="window.location.href='/admin/riwayat/' + this.value" style="padding:10px 14px; border:1px solid #ddd; border-radius:8px; margin-bottom:20px; width:100%; max-width:350px;">
+                        <select onchange="window.location.href='/admin/riwayat/' + this.value" class="u-style-0d19b2264d">
                             <option value="">-- Pilih Periode --</option>
                             <% periodeTertutup.forEach(function(p) { %>
                                 <option value="<%= p.id_periode %>" <%= selectedPeriode && selectedPeriode.id_periode === p.id_periode ? 'selected' : '' %>>
@@ -33,7 +33,7 @@
 
                 <% if (selectedPeriode) { %>
                 <div class="panel">
-                    <h3 style="margin-bottom:15px;">Bobot Kriteria — <%= selectedPeriode.tahun_ajaran %></h3>
+                    <h3 class="u-style-da303dcf86">Bobot Kriteria — <%= selectedPeriode.tahun_ajaran %></h3>
                     <table class="data-table">
                         <thead><tr><th>Kriteria</th><th>Bobot</th></tr></thead>
                         <tbody>
@@ -45,7 +45,7 @@
                 </div>
 
                 <div class="panel">
-                    <h3 style="margin-bottom:15px;">Hasil Perangkingan — <%= selectedPeriode.tahun_ajaran %></h3>
+                    <h3 class="u-style-da303dcf86">Hasil Perangkingan — <%= selectedPeriode.tahun_ajaran %></h3>
                     <table class="data-table">
                         <thead><tr><th>Rank</th><th>NISN</th><th>Nama</th><th>Nilai Q</th><th>Status</th></tr></thead>
                         <tbody>

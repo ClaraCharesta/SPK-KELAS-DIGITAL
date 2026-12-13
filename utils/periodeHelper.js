@@ -1,6 +1,6 @@
 function isPeriodeSudahMulai(periode) {
     if (!periode) return false;
-    if (!periode.tanggal_mulai) return true; // tanpa tanggal mulai, dianggap langsung berlaku
+    if (!periode.tanggal_mulai) return true;
 
     const tglMulai = periode.tanggal_mulai instanceof Date ? periode.tanggal_mulai : new Date(periode.tanggal_mulai);
     const tglMulaiStr = tglMulai.toISOString().split('T')[0];

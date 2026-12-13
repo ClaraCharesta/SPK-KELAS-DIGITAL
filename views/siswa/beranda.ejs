@@ -57,7 +57,6 @@
                     </p>
                 </div>
 
-                <!-- Pernyataan kesediaan -->
                 <div class="s-pernyataan" id="boxPernyataan">
                     <div class="s-pernyataan-head">
                         <i class="bi bi-exclamation-triangle-fill"></i>
@@ -103,7 +102,6 @@
                 </div>
             </section>
 
-            <!-- Konfirmasi akhir -->
             <div class="s-modal-overlay" id="modalSetuju" role="dialog" aria-modal="true" aria-labelledby="judulModalSetuju">
                 <div class="s-modal">
                     <div class="s-icon s-icon-orange"><i class="bi bi-question-circle-fill"></i></div>
@@ -115,7 +113,7 @@
                         Setelah itu Anda wajib mengisi empat pertanyaan singkat.
                     </p>
 
-                    <form action="/siswa/form" method="POST" id="formYakin">
+                    <form action="/siswa/form" method="POST" id="formYakin"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                         <input type="hidden" name="aksi" value="setuju">
                         <div class="s-actions s-actions-center">
                             <button type="button" class="s-btn s-btn-outline" id="btnBatalSetuju">Periksa lagi</button>
@@ -259,7 +257,6 @@
                 if (e.key === 'Escape' && modal.classList.contains('tampil')) tutupModal();
             });
 
-            // Kirim POST ke /siswa/form dengan aksi=setuju (status berminat langsung tersimpan di server).
             formYakin.addEventListener('submit', function () {
                 btnYakin.disabled = true;
                 btnYakin.innerHTML = '<i class="bi bi-hourglass-split"></i> Mengalihkan...';
@@ -270,7 +267,6 @@
     </script>
     <% } %>
 
-<%# Pemantau batas waktu sesi siswa. Harus di luar blok if tahap. %>
      <%- include('../partials/sesi-idle') %>
 </body>
 </html>

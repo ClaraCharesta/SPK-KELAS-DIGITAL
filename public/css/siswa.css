@@ -1,4 +1,4 @@
-/* ============ PORTAL SISWA ============ */
+
 :root {
     --s-primary: #1d5fd6;
     --s-primary-dark: #1648a8;
@@ -30,7 +30,7 @@
     font-family: 'Segoe UI', Arial, sans-serif;
 }
 
-/* ----- Topbar ----- */
+
 .siswa-topbar {
     display: flex;
     align-items: center;
@@ -49,15 +49,19 @@
 .siswa-brand strong { font-size: 16px; }
 .siswa-brand span { font-size: 12px; color: var(--s-muted); }
 .siswa-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.siswa-nav a {
+.siswa-nav a,
+.siswa-nav-button {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 8px 12px; border-radius: 8px;
     text-decoration: none; color: var(--s-text); font-size: 14px;
+    border: 0; background: transparent; font-family: inherit; cursor: pointer;
 }
-.siswa-nav a:hover { background: var(--s-bg); }
+.siswa-nav a:hover,
+.siswa-nav-button:hover { background: var(--s-bg); }
 .siswa-nav a.active { background: var(--s-info-bg); color: var(--s-primary); font-weight: 600; }
+.siswa-nav form { margin: 0; }
 
-/* ----- Layout ----- */
+
 .siswa-shell { width: 100%; max-width: 860px; margin: 0 auto; padding: 24px 16px 40px; flex: 1; }
 .siswa-footer { text-align: center; font-size: 12px; color: var(--s-muted); padding: 16px; }
 
@@ -76,14 +80,14 @@
 .s-narrow { max-width: 520px; margin-left: auto; margin-right: auto; }
 .s-muted { color: var(--s-muted); }
 .s-small { font-size: 12.5px; }
-.s-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; color: var(--s-primary); text-decoration: none; font-size: 14px; }
 
-/* ----- Hero ----- */
+
+
 .s-hero { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .s-hero p { margin: 0; color: var(--s-muted); }
 .s-chip { background: var(--s-info-bg); color: var(--s-primary); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
 
-/* ----- Steps ----- */
+
 .s-steps { list-style: none; display: flex; gap: 8px; padding: 0; margin: 0 0 16px; }
 .s-steps li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .s-steps li span {
@@ -96,7 +100,7 @@
 .s-steps li.active em { color: var(--s-primary); font-weight: 600; }
 .s-steps li.done span { background: var(--s-ok); color: #fff; }
 
-/* ----- Icons ----- */
+
 .s-icon {
     width: 64px; height: 64px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
@@ -111,13 +115,13 @@
 .s-icon-orange { background: var(--s-warn-bg); color: var(--s-warn); }
 .s-icon-red { background: var(--s-danger-bg); color: var(--s-danger); }
 
-/* ----- Result cards ----- */
+
 .s-result { text-align: center; }
 .s-result-ok { border-color: #b7e4c7; }
 .s-result-warn { border-color: #fcd9a8; }
 .s-result-info { border-color: #bcd2f7; }
 
-/* ----- Buttons ----- */
+
 .s-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
 .s-actions-center { justify-content: center; }
 .s-actions form { margin: 0; }
@@ -134,21 +138,21 @@
 .s-btn-outline { background: #fff; color: var(--s-text); border-color: var(--s-border); }
 .s-btn-outline:hover { background: var(--s-bg); }
 .s-btn-danger { background: var(--s-danger); color: #fff; }
-.s-btn-danger-outline { background: #fff; color: var(--s-danger); border-color: #f1b5b5; }
-.s-btn-danger-outline:hover { background: var(--s-danger-bg); }
 
-/* ----- Alerts ----- */
+
+
+
 .s-alert { padding: 11px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 14px; }
 .s-alert-ok { background: var(--s-ok-bg); color: var(--s-ok); }
 .s-alert-danger { background: var(--s-danger-bg); color: var(--s-danger); }
 .s-alert-warn { background: var(--s-warn-bg); color: var(--s-warn); }
 
-/* ----- Table ----- */
+
 .s-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
 .s-table th, .s-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--s-border); vertical-align: top; }
 .s-table th { color: var(--s-muted); font-weight: 600; font-size: 13px; }
 
-/* ----- Form skala ----- */
+
 .s-q h3 { display: flex; align-items: center; gap: 10px; }
 .s-q-no {
     width: 28px; height: 28px; border-radius: 50%;
@@ -171,7 +175,7 @@
 }
 .s-scale-text { font-size: 14px; }
 
-/* ----- Panel header (dipakai halaman ganti password) ----- */
+
 .s-panel-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .s-panel-header h3 { margin: 0; }
 
@@ -188,9 +192,7 @@
 }
 .siswa-shell input:disabled { background: var(--s-bg); color: #8a94a3; }
 
-/* =====================================================
-   BARU: GANTI PASSWORD (syarat, meter, peringatan)
-   ===================================================== */
+
 .s-reassure {
     display: flex; gap: 10px; align-items: flex-start;
     background: var(--s-info-bg); color: #1e3a8a;
@@ -264,9 +266,7 @@
     100% { transform: translateX(0); }
 }
 
-/* =====================================================
-   BARU: PERNYATAAN KESEDIAAN (beranda tahap minat)
-   ===================================================== */
+
 .s-pernyataan {
     margin-top: 18px; padding: 16px; border-radius: 12px;
     background: #fffbeb; border: 2px solid #fcd34d;
@@ -295,7 +295,7 @@
 .s-progress-bar { height: 100%; width: 0; background: var(--s-primary); border-radius: 999px; transition: width .25s, background .25s; }
 .s-progress-bar.penuh { background: var(--s-ok); }
 
-/* ----- Modal konfirmasi portal siswa ----- */
+
 .s-modal-overlay {
     display: none; position: fixed; inset: 0; z-index: 100;
     background: rgba(17, 24, 39, .55);

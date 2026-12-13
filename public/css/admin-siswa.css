@@ -1,28 +1,13 @@
-/* =====================================================
-   ADMIN - DATA SISWA
-   File: public/css/admin-siswa.css
-   ===================================================== */
 
-/* ---------- Ringkasan (kartu statistik mini) ---------- */
-.stat-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px; }
-.stat-mini { background:#fff; border:1px solid #e5e7eb; border-top:3px solid #cbd5e1; border-radius:10px; padding:12px 14px; cursor:pointer; transition:box-shadow .15s, transform .15s; }
-.stat-mini:hover { box-shadow:0 4px 12px rgba(0,0,0,.08); transform:translateY(-1px); }
-.stat-mini .angka { font-size:24px; font-weight:700; line-height:1.2; }
-.stat-mini .label { font-size:12px; color:#666; }
-.stat-mini.biru { border-top-color:#3b82f6; }
-.stat-mini.hijau { border-top-color:#22c55e; }
-.stat-mini.abu { border-top-color:#94a3b8; }
-.stat-mini.warn { border-top-color:#f59e0b; background:#fffaf0; }
-.stat-mini.merah { border-top-color:#ef4444; }
 
-/* ---------- Toolbar ---------- */
+
 .toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px; }
 .toolbar .search-input { flex:1; min-width:220px; max-width:340px; padding:10px 14px; border:1px solid #ddd; border-radius:8px; }
 .toolbar select { padding:10px 12px; border:1px solid #ddd; border-radius:8px; }
 .toolbar .spacer { flex:1; }
 .toolbar .info-hitung { font-size:12px; color:#777; }
 
-/* ---------- Badge ---------- */
+
 .badge-akun { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; white-space:nowrap; }
 .badge-akun.tanpa_akun { background:#eceff3; color:#5b6573; }
 .badge-akun.belum_aktif { background:#fdf1de; color:#b35c00; }
@@ -33,7 +18,7 @@
 
 .sub-info { display:block; font-size:11px; color:#888; margin-top:3px; }
 
-/* ---------- Tabel ---------- */
+
 .table-scroll { max-height:580px; overflow:auto; border:1px solid #e5e7eb; border-radius:10px; }
 .table-scroll .data-table { margin:0; }
 .table-scroll thead th { position:sticky; top:0; background:#f8fafc; z-index:2; box-shadow:0 1px 0 #e5e7eb; }
@@ -49,14 +34,14 @@
 .btn-kartu:hover { background:#e8e2ff; }
 .btn-kartu.btn-lebar { padding:9px 12px; }
 
-/* ---------- Tombol mati ---------- */
+
 .btn-mati { opacity:.45; cursor:not-allowed !important; pointer-events:none; background:#f1f3f6 !important; border-color:#d9dde4 !important; color:#7b8494 !important; }
 .btn-off { opacity:.5; cursor:not-allowed !important; }
 .teks-kunci { color:#8a6d3b; font-size:12px; white-space:nowrap; }
 .link-template { text-decoration:none; display:flex; align-items:center; gap:6px; }
 .teks-tidak-ikut { color:#999; font-size:12px; }
 
-/* ---------- Aksi minat per siswa ---------- */
+
 .minat-aksi { display:flex; gap:5px; flex-wrap:wrap; margin-top:6px; }
 .minat-aksi form { margin:0; }
 .btn-minat-ya { background:#e2f8ea; border-color:#b7e6c9; color:#1e8449; }
@@ -64,7 +49,7 @@
 .btn-minat-tidak { background:#fde8e8; border-color:#f5c2c0; color:#b3261e; }
 .btn-minat-tidak:hover { background:#fbd5d3; }
 
-/* ---------- Checklist massal ---------- */
+
 .col-cek { width:38px; text-align:center; }
 .col-cek input[type="checkbox"] { width:17px; height:17px; cursor:pointer; accent-color:#1e8449; }
 .baris-siswa.terpilih td { background:#f1fbf5; }
@@ -94,20 +79,18 @@
 .btn-massal-tidak { background:#b3261e; }
 .btn-massal-tidak:hover { background:#8f1d17; }
 
-/* ---------- Panduan ---------- */
+
 .info-alur { font-size:13px; color:#444; line-height:1.7; }
 .info-alur li { margin-bottom:2px; }
 
-/* ---------- Penanda baris ---------- */
+
 .baris-siswa.perlu-dihubungi td:first-child { box-shadow:inset 3px 0 0 #f0a020; }
 .baris-siswa.tidak-ikut td { color:#888; }
 
-/* ---------- Alert peringatan (oranye) ---------- */
+
 .alert-peringatan { background:#fdf1de; color:#b35c00; }
 
-/* =====================================================
-   FORM TAMBAH / EDIT SISWA
-   ===================================================== */
+
 .modal-box.modal-lebar { max-width:640px; width:95%; max-height:92vh; overflow-y:auto; }
 
 .modal-box .form-siswa .form-grid {
@@ -161,11 +144,11 @@
 
 .modal-box .form-siswa .modal-footer { margin-top:18px; }
 
-/* ---------- Petunjuk di modal import ---------- */
+
 .import-intro { font-size:13px; color:#777; margin-bottom:10px; }
 .import-aturan { font-size:12px; color:#777; margin:0 0 15px 18px; line-height:1.6; }
 
-/* ---------- Responsif ---------- */
+
 @media (max-width:768px) {
     .toolbar .search-input { max-width:none; width:100%; }
     .table-scroll { max-height:65vh; }

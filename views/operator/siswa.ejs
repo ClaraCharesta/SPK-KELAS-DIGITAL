@@ -3,112 +3,9 @@
 <head>
     <title>Data Siswa</title>
     <%- include('../partials/head') %>
+    <link rel="stylesheet" href="/css/view-operator-siswa.css">
     <link rel="stylesheet" href="/css/admin-siswa.css">
-    <style>
-        .alert-isi { flex: 1; min-width: 0; }
-        .rincian-pesan { margin-top: 8px; }
-        .rincian-pesan summary {
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 13px;
-            user-select: none;
-        }
-        .rincian-pesan ul {
-            margin: 8px 0 0;
-            padding-left: 20px;
-            max-height: 240px;
-            overflow-y: auto;
-            font-size: 13px;
-            line-height: 1.5;
-        }
-        .rincian-pesan li { margin-bottom: 4px; word-break: break-word; }
 
-        /* Tutorial makin panjang: beri ruang agar tidak terpotong. */
-        #tutorialSiswa.show { max-height: 1600px; }
-
-        /* Tombol hapus massal (header) */
-        .btn-hapus-massal {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: #fdecea;
-            color: #b3261e;
-            border: 1px solid #f5c2bd;
-            padding: 11px 20px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: 600;
-            font-family: inherit;
-        }
-        .btn-hapus-massal:hover:not(:disabled) { background: #fbd9d5; }
-        .btn-hapus-massal:disabled { opacity: .5; cursor: not-allowed; }
-
-        /* Tombol hapus di bar aksi massal */
-        .btn-massal-hapus {
-            background: #b3261e;
-            color: #fff;
-            border: 1px solid #b3261e;
-        }
-        .btn-massal-hapus:hover { background: #8f1d17; }
-
-        /* Ikon gembok pengganti checkbox untuk siswa yang status minatnya sudah terisi */
-        .cek-terkunci {
-            color: #9ca3af;
-            font-size: 14px;
-            cursor: not-allowed;
-        }
-
-        /* ===== Bar pemberitahuan di bagian bawah layar (footer) ===== */
-        .notif-footer {
-            position: fixed;
-            left: 50%;
-            bottom: 0;
-            transform: translate(-50%, 110%);
-            z-index: 3000;
-            display: flex;
-            align-items: flex-start;
-            gap: 12px;
-            width: calc(100% - 32px);
-            max-width: 720px;
-            padding: 14px 16px;
-            border-radius: 12px 12px 0 0;
-            background: #fdf1de;
-            color: #8a4b00;
-            border: 1px solid #f3d9a4;
-            border-bottom: none;
-            box-shadow: 0 -6px 24px rgba(15, 23, 42, .18);
-            font-size: 14px;
-            line-height: 1.5;
-            opacity: 0;
-            pointer-events: none;
-            transition: transform .3s ease, opacity .3s ease;
-        }
-        .notif-footer.tampil {
-            transform: translate(-50%, 0);
-            opacity: 1;
-            pointer-events: auto;
-        }
-        .notif-footer.error {
-            background: #fdecea;
-            color: #b3261e;
-            border-color: #f5c2bd;
-        }
-        .notif-footer .notif-ikon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
-        .notif-footer .notif-teks { flex: 1; min-width: 0; word-break: break-word; }
-        .notif-footer .notif-tutup {
-            background: none;
-            border: none;
-            font-size: 22px;
-            line-height: 1;
-            color: inherit;
-            opacity: .6;
-            cursor: pointer;
-            padding: 0 4px;
-            flex-shrink: 0;
-        }
-        .notif-footer .notif-tutup:hover { opacity: 1; }
-    </style>
 </head>
 
 <body>
@@ -122,15 +19,11 @@
     const adaKartu = (Number(R.aktif) + Number(R.nonaktif)) > 0;
     const sudahTerkunci = typeof terkunci !== 'undefined' && Boolean(terkunci);
 
-    // Bobot FUCOM final dan konsisten?
     const bobotOk = (typeof bobotFinal !== 'undefined') ? Boolean(bobotFinal) : false;
 
-    // SELURUH tombol di halaman Data Siswa mati jika bobot FUCOM belum final.
     const blokirSiswa = !sudahTerkunci && !bobotOk;
     const alasanBlokirSiswa = 'Nonaktif: pembobotan FUCOM belum selesai atau belum konsisten';
 
-    // Tombol input nilai TIDAK berhubungan dengan FUCOM.
-    // Aktif jika sudah ada data siswa DAN tidak ada lagi siswa yang belum merespons.
     const jumlahSiswaTotal = Number(R.total || daftarSiswa.length || 0);
     const adaSiswa = jumlahSiswaTotal > 0 || daftarSiswa.length > 0;
     const adaBelumRespon = Number(R.belumKonfirmasi || 0) > 0;
@@ -139,28 +32,20 @@
         ? 'Nonaktif: belum ada data siswa'
         : 'Nonaktif: masih ada siswa yang belum merespons';
 
-    // Status minat efektif sebuah siswa. Siswa tanpa akun otomatis "belum_respon".
     function minatEfektif(x) {
         return Boolean(x.punya_akun) ? (x.status_minat || 'belum_respon') : 'belum_respon';
     }
 
-    // Siswa hanya boleh DICENTANG / DIHAPUS jika status minatnya masih "belum_respon".
-    // Begitu status minat terisi (berminat / tidak_berminat), checklist dan hapus nonaktif.
     function bisaDihapusSiswa(x) {
         return minatEfektif(x) === 'belum_respon';
     }
 
-    // Checkbox muncul hanya jika data belum final, bobot FUCOM sudah final,
-    // dan ada minimal satu siswa yang masih boleh dihapus (status minat belum terisi).
     const bisaCentang = !sudahTerkunci && !blokirSiswa && daftarSiswa.some(bisaDihapusSiswa);
 
-    // Ada minimal satu siswa yang bisa diubah status minatnya (punya akun + belum merespons)?
-    // Tombol Konfirmasi Berminat/Tidak Berminat hanya ditampilkan jika ada.
     const adaYangBisaDicentang = !sudahTerkunci && !blokirSiswa && daftarSiswa.some(function(x) {
         return Boolean(x.punya_akun) && (x.status_minat || 'belum_respon') === 'belum_respon';
     });
 
-    // Pesan panjang (hasil import) dipecah jadi ringkasan singkat + rincian yang bisa dibuka.
     const POLA_BARIS = /Baris (?:\d+|\?) [-(]/;
 
     function pecahPesan(pesan) {
@@ -214,18 +99,17 @@
 
         <div class="content-wrapper">
 
-            <!-- Panduan -->
-            <div class="panel" style="background:#f4f8ff;">
-                <div class="panel-header-row" style="cursor:pointer;" onclick="document.getElementById('tutorialSiswa').classList.toggle('show')">
+            <div class="panel u-style-ae23e2936f">
+                <div class="panel-header-row u-style-63d058f849" onclick="document.getElementById('tutorialSiswa').classList.toggle('show')">
                     <div class="panel-header">
-                        <div class="stat-icon icon-blue" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-question-circle-fill"></i></div>
+                        <div class="stat-icon icon-blue u-style-fef8f8f8f0"><i class="bi bi-question-circle-fill"></i></div>
                         <h3>Cara Mengelola Data Siswa &amp; Akun</h3>
                     </div>
                     <i class="bi bi-chevron-down"></i>
                 </div>
 
                 <div id="tutorialSiswa" class="tutorial-content">
-                    <ol class="info-alur" style="padding-left:20px;">
+                    <ol class="info-alur u-style-3142cc04ee">
                         <li><strong>Selesaikan pembobotan FUCOM</strong> (hasil konsisten) lebih dulu. Selama belum selesai, <strong>seluruh tombol</strong> di halaman Data Siswa nonaktif.</li>
                         <li>Unduh template, isi data siswa, lalu <strong>Import Excel</strong> atau gunakan <strong>Tambah Siswa</strong>.</li>
                         <li>
@@ -307,7 +191,6 @@
                 </div>
             <% } %>
 
-            <!-- Flash pembuatan akun -->
             <% if (typeof akunSiswaFlash !== 'undefined' && akunSiswaFlash) { %>
                 <div class="alert <%= akunSiswaFlash.tipe === 'error' ? 'alert-danger' : 'alert-success' %>">
                     <% if (akunSiswaFlash.tipe === 'error') { %>
@@ -321,7 +204,7 @@
                             | Otomatis berminat (nilai sudah ada): <strong><%= akunSiswaFlash.otomatisBerminat %></strong>
                         <% } %>
                         <% if (akunSiswaFlash.jumlahGagal > 0 && Array.isArray(akunSiswaFlash.gagal)) { %>
-                            <ul style="margin-top:6px;">
+                            <ul class="u-style-2fd7789b39">
                                 <% akunSiswaFlash.gagal.forEach(function(g) { %>
                                     <li><%= g.nama %> (NISN: <%= g.nisn || '-' %>): <%= g.alasan %></li>
                                 <% }) %>
@@ -329,7 +212,7 @@
                         <% } %>
 
                         <% if (akunSiswaFlash.dibuat > 0 && !sudahTerkunci && !blokirSiswa) { %>
-                            <div style="margin-top:6px;">
+                            <div class="u-style-2fd7789b39">
                                 <a href="/akun-siswa/kartu" target="_blank" rel="noopener" class="btn-kecil btn-kartu">
                                     <i class="bi bi-printer-fill"></i> Cetak Semua Kartu
                                 </a>
@@ -349,7 +232,7 @@
                     <div class="alert alert-peringatan">
                         <i class="bi bi-exclamation-triangle-fill"></i>
                         Seluruh tombol di halaman Data Siswa <strong>dinonaktifkan</strong> karena pembobotan FUCOM belum selesai atau belum konsisten.
-                        Selesaikan di menu <a href="/operator/fucom" style="font-weight:600;">Pembobotan Kriteria</a>.
+                        Selesaikan di menu <a href="/operator/fucom" class="u-style-0b87e9e0af">Pembobotan Kriteria</a>.
                     </div>
                 <% } %>
                 <% if (blokirNilai) { %>
@@ -365,15 +248,14 @@
                 <% } %>
             <% } %>
 
-            <!-- Tabel -->
             <div class="panel">
                 <div class="panel-header-row">
                     <div class="panel-header">
-                        <div class="stat-icon icon-blue" style="width:36px;height:36px;font-size:16px;"><i class="bi bi-person-fill"></i></div>
+                        <div class="stat-icon icon-blue u-style-fef8f8f8f0"><i class="bi bi-person-fill"></i></div>
                         <h3>Daftar Siswa Calon Kelas Digital</h3>
                     </div>
 
-                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <div class="u-style-1e90930a6f">
                         <% if (blokirSiswa) { %>
                             <span class="btn-secondary btn-mati link-template"
                                   title="<%= alasanBlokirSiswa %>">
@@ -468,7 +350,7 @@
                                 <i class="bi bi-person-plus-fill"></i> Buat Akun Siswa (<%= R.tanpaAkun %>)
                             </button>
                         <% } else { %>
-                            <form action="/akun-siswa/generate" method="POST" style="margin:0;" onsubmit="return prosesGenerate(this)">
+                            <form action="/akun-siswa/generate" method="POST" class="u-style-1da9facb4d" onsubmit="return prosesGenerate(this)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                 <button type="submit" class="btn-primary">
                                     <i class="bi bi-person-plus-fill"></i> Buat Akun Siswa (<%= R.tanpaAkun %>)
                                 </button>
@@ -480,8 +362,7 @@
                 </div>
 
                 <% if (bisaCentang) { %>
-                    <!-- Bar aksi checklist massal (muncul otomatis saat ada yang dicentang) -->
-                    <form id="formMassal" class="bulk-bar" action="/operator/siswa/minat-massal" method="POST" onsubmit="return kirimMassal(this)">
+                    <form id="formMassal" class="bulk-bar" action="/operator/siswa/minat-massal" method="POST" onsubmit="return kirimMassal(this)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                         <span class="bulk-info">
                             <i class="bi bi-check2-square"></i>
                             <strong id="jumlahDipilih">0</strong> siswa dipilih
@@ -506,16 +387,14 @@
                                     <i class="bi bi-x-lg"></i> Konfirmasi Tidak Berminat
                                 </button>
                             <% } %>
-                            <!-- Tombol ini milik form hapus di bawah (atribut form), bukan form bar ini -->
                             <button type="submit" form="formHapusMassal" class="btn-massal btn-massal-hapus">
                                 <i class="bi bi-trash-fill"></i> Hapus Terpilih
                             </button>
                         </div>
                     </form>
 
-                    <!-- Form hapus massal (tersembunyi). Id siswa diisi lewat JS saat submit. -->
                     <form id="formHapusMassal" action="/operator/siswa/hapus-massal" method="POST"
-                          onsubmit="return kirimHapusMassal(this)" style="display:none;"></form>
+                          onsubmit="return kirimHapusMassal(this)" class="u-style-c8be1ccba6"><input type="hidden" name="_csrf" value="<%= csrfToken %>"></form>
                 <% } %>
 
                 <div class="table-scroll">
@@ -558,11 +437,9 @@
                                 const bisaNilai = minat !== 'tidak_berminat';
                                 const bisaUbahMinat = punyaAkun && minat === 'belum_respon' && !sudahTerkunci;
 
-                                // Hanya boleh dicentang / dihapus jika status minat belum terisi.
                                 const bolehHapus = bisaDihapusSiswa(s);
                                 const alasanTidakBolehHapus = 'Tidak dapat dihapus: status minat sudah terisi (' + labelMinat + ')';
 
-                                // Data untuk modal edit: hanya field yang dibutuhkan (HTML lebih ringan, halaman tidak berat).
                                 const dataEdit = encodeURIComponent(JSON.stringify({
                                     id_siswa: s.id_siswa,
                                     nisn: s.nisn,
@@ -628,7 +505,7 @@
                                             <% } else { %>
                                                 <div class="minat-aksi">
                                                     <form action="/operator/siswa/minat" method="POST"
-                                                          onsubmit="return confirmDelete(this, 'Ubah status minat siswa ini menjadi Berminat? Siswa akan ikut perankingan dan status ini tidak dapat diubah lagi.')">
+                                                          onsubmit="return confirmDelete(this, 'Ubah status minat siswa ini menjadi Berminat? Siswa akan ikut perankingan dan status ini tidak dapat diubah lagi.')"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                                         <input type="hidden" name="id_siswa" value="<%= s.id_siswa %>">
                                                         <input type="hidden" name="status_minat" value="berminat">
                                                         <button type="submit" class="btn-kecil btn-minat-ya" title="Tandai siswa berminat">
@@ -637,7 +514,7 @@
                                                     </form>
 
                                                     <form action="/operator/siswa/minat" method="POST"
-                                                          onsubmit="return confirmDelete(this, 'Ubah status minat siswa ini menjadi Tidak berminat? Akun siswa akan dinonaktifkan dan status ini tidak dapat diubah lagi.')">
+                                                          onsubmit="return confirmDelete(this, 'Ubah status minat siswa ini menjadi Tidak berminat? Akun siswa akan dinonaktifkan dan status ini tidak dapat diubah lagi.')"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                                         <input type="hidden" name="id_siswa" value="<%= s.id_siswa %>">
                                                         <input type="hidden" name="status_minat" value="tidak_berminat">
                                                         <button type="submit" class="btn-kecil btn-minat-tidak" title="Tandai siswa tidak berminat">
@@ -691,7 +568,7 @@
                                                 </button>
                                             <% } else { %>
                                                 <form action="/akun-siswa/<%= s.id_siswa %>/reset-password" method="POST"
-                                                      onsubmit="return confirmDelete(this, 'Reset password akun siswa ini? Password lama tidak akan berlaku lagi.')">
+                                                      onsubmit="return confirmDelete(this, 'Reset password akun siswa ini? Password lama tidak akan berlaku lagi.')"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                                     <button type="submit" class="btn-kecil"><i class="bi bi-key-fill"></i> Reset</button>
                                                 </form>
                                             <% } %>
@@ -715,7 +592,7 @@
 
                                                 <% if (bolehHapus) { %>
                                                     <form action="/operator/siswa/delete/<%= s.id_siswa %>" method="POST"
-                                                          onsubmit="return confirmDelete(this, 'Hapus data siswa ini beserta akun dan nilainya?')">
+                                                          onsubmit="return confirmDelete(this, 'Hapus data siswa ini beserta akun dan nilainya?')"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                                         <button type="submit" class="btn-icon btn-icon-danger" title="Hapus data siswa">
                                                             <i class="bi bi-trash-fill"></i>
                                                         </button>
@@ -733,7 +610,7 @@
                                 </tr>
                             <% }); %>
 
-                            <tr id="barisKosongCari" style="display:none;">
+                            <tr id="barisKosongCari" class="u-style-c8be1ccba6">
                                 <td colspan="11" class="empty-state">Tidak ada siswa yang cocok dengan pencarian atau filter.</td>
                             </tr>
                         </tbody>
@@ -747,7 +624,6 @@
 </div>
 
 <% if (!blokirSiswa && !sudahTerkunci) { %>
-<!-- Modal Tambah -->
 <div class="modal-overlay" id="modalTambah">
     <div class="modal-box modal-lebar">
         <div class="modal-header">
@@ -755,7 +631,7 @@
             <button type="button" class="modal-close" onclick="tutupModal('modalTambah')">&times;</button>
         </div>
 
-        <form action="/operator/siswa/create" method="POST" class="form-siswa" onsubmit="return validasiFormSiswa(this)">
+        <form action="/operator/siswa/create" method="POST" class="form-siswa" onsubmit="return validasiFormSiswa(this)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <div class="form-grid">
 
                 <div class="form-group">
@@ -817,7 +693,6 @@
     </div>
 </div>
 
-<!-- Modal Import -->
 <div class="modal-overlay" id="modalImport">
     <div class="modal-box">
         <div class="modal-header">
@@ -825,7 +700,7 @@
             <button type="button" class="modal-close" onclick="tutupModal('modalImport')">&times;</button>
         </div>
 
-        <form action="/operator/siswa/import" method="POST" enctype="multipart/form-data" onsubmit="return prosesImport(this)">
+        <form action="/operator/siswa/import" method="POST" enctype="multipart/form-data" onsubmit="return prosesImport(this)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <p class="import-intro">
                 Pastikan file Excel memiliki kolom NISN, NAMA SISWA, JENIS KELAMIN SISWA, ASAL SEKOLAH,
                 PEKERJAAN AYAH, PEKERJAAN IBU, dan status penerima PIP/PKH sesuai template yang disediakan sistem.
@@ -850,7 +725,6 @@
 <% } %>
 
 <% if (!sudahTerkunci && !blokirSiswa) { %>
-<!-- Modal Edit -->
 <div class="modal-overlay" id="modalEdit">
     <div class="modal-box modal-lebar">
         <div class="modal-header">
@@ -858,7 +732,7 @@
             <button type="button" class="modal-close" onclick="tutupModal('modalEdit')">&times;</button>
         </div>
 
-        <form action="/operator/siswa/update" method="POST" class="form-siswa" onsubmit="return validasiFormSiswa(this)">
+        <form action="/operator/siswa/update" method="POST" class="form-siswa" onsubmit="return validasiFormSiswa(this)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <input type="hidden" name="id_siswa" id="edit_id_siswa">
 
             <div class="form-grid">
@@ -923,7 +797,6 @@
 </div>
 <% } %>
 
-<!-- Bar pemberitahuan di bagian bawah layar (menggantikan alert() bawaan browser) -->
 <div id="notifFooter" class="notif-footer" role="alert" aria-live="assertive">
     <i id="notifIkon" class="bi bi-exclamation-triangle-fill notif-ikon"></i>
     <div id="notifTeks" class="notif-teks"></div>
@@ -931,8 +804,6 @@
 </div>
 
 <script>
-    // ===== PEMBERITAHUAN DI FOOTER =====
-    // Menggantikan alert(). tipe: 'peringatan' (kuning) atau 'error' (merah).
     let timerNotif = null;
 
     function tampilPemberitahuan(pesan, tipe) {
@@ -940,7 +811,6 @@
         const teks = document.getElementById('notifTeks');
         const ikon = document.getElementById('notifIkon');
 
-        // Jika elemen tidak ada (seharusnya tidak terjadi), jatuh kembali ke alert bawaan.
         if (!bar || !teks) {
             alert(pesan);
             return;
@@ -967,7 +837,6 @@
         clearTimeout(timerNotif);
     }
 
-    // ===== MODAL =====
     function bukaModal(id) {
         const modal = document.getElementById(id);
         if (modal) modal.style.display = 'flex';
@@ -984,7 +853,6 @@
         });
     });
 
-    // Buat akun: satu klik, tombol dikunci agar tidak terkirim dua kali.
     function prosesGenerate(form) {
         const button = form.querySelector('button');
         if (button) {
@@ -994,11 +862,9 @@
         return true;
     }
 
-    // Import: tombol dikunci setelah dikirim supaya file besar tidak terkirim dua kali.
     function prosesImport(form) {
         const button = form.querySelector('button[type="submit"]');
         if (button) {
-            // Dikunci setelah event submit selesai agar form tetap terkirim.
             setTimeout(function() {
                 button.disabled = true;
                 button.innerHTML = '<i class="bi bi-hourglass-split"></i> Mengimpor...';
@@ -1007,9 +873,6 @@
         return true;
     }
 
-    // ===== CHECKLIST MASSAL =====
-    // Daftar checkbox disimpan sekali (tidak dicari ulang tiap kali) supaya tetap ringan
-    // walaupun datanya ratusan sampai ribuan baris.
     let daftarCekboxCache = null;
 
     function semuaCekboxSiswa() {
@@ -1042,7 +905,6 @@
         let jumlahTerlihat = 0;
         let jumlahTerlihatDipilih = 0;
 
-        // Satu kali putaran saja, class baris hanya disentuh bila memang berubah.
         for (let i = 0; i < semua.length; i++) {
             const cb = semua[i];
             const tr = barisDariCekbox(cb);
@@ -1063,7 +925,6 @@
         if (hitungHeader) hitungHeader.textContent = jumlahDipilih > 0 ? '(' + jumlahDipilih + ')' : '';
         if (bar) bar.classList.toggle('tampil', jumlahDipilih > 0);
 
-        // Pemberitahuan "belum ada yang dicentang" tidak relevan lagi setelah ada yang dipilih.
         if (jumlahDipilih > 0) tutupPemberitahuan();
 
         if (cekSemua) {
@@ -1082,18 +943,13 @@
         perbaruiPilihan();
     }
 
-    // Tombol mana yang ditekan (Berminat / Tidak Berminat). Diisi saat tombol diklik,
-    // sebelum event submit berjalan.
     let statusMassalDipilih = 'berminat';
 
     function setStatusMassal(status) {
         statusMassalDipilih = status === 'tidak_berminat' ? 'tidak_berminat' : 'berminat';
     }
 
-    // Konfirmasi minat massal: hanya siswa yang punya akun dan masih "Belum merespons"
-    // (data-minat-ok = 1) yang dikirim. Sisanya dilewati.
     function kirimMassal(form) {
-        // Hapus input lama (jika sebelumnya batal), lalu isi ulang dari checkbox yang dicentang.
         form.querySelectorAll('input[name="id_siswa"], input[name="status_minat"]').forEach(function(el) { el.remove(); });
 
         const dipilihSemua = semuaCekboxSiswa().filter(function(cb) { return cb.checked; });
@@ -1111,7 +967,6 @@
             return false;
         }
 
-        // Semua input disusun lewat satu fragment supaya hanya satu kali menyentuh DOM.
         const fragmen = document.createDocumentFragment();
 
         dipilih.forEach(function(cb) {
@@ -1122,8 +977,6 @@
             fragmen.appendChild(input);
         });
 
-        // Status dikirim lewat input tersembunyi agar tetap terbawa
-        // walaupun form dikirim ulang oleh dialog konfirmasi.
         const status = statusMassalDipilih;
         const inputStatus = document.createElement('input');
         inputStatus.type = 'hidden';
@@ -1146,11 +999,6 @@
         return confirmDelete(form, pesan);
     }
 
-    // ===== HAPUS MASSAL =====
-    // Dipanggil dari onsubmit #formHapusMassal. Mengisi id siswa yang dicentang,
-    // lalu meminta konfirmasi lewat dialog yang sama dengan tombol hapus per baris.
-    // Hanya siswa yang status minatnya belum terisi yang punya checkbox, jadi semua yang
-    // dicentang memang boleh dihapus (server tetap memeriksa ulang).
     function kirimHapusMassal(form) {
         form.querySelectorAll('input[name="id_siswa"]').forEach(function(el) { el.remove(); });
 
@@ -1184,7 +1032,6 @@
         return confirmDelete(form, pesan);
     }
 
-    // Tombol "Hapus Terpilih" di header: sama dengan tombol di bar aksi massal.
     function hapusTerpilih() {
         const form = document.getElementById('formHapusMassal');
         if (!form) return;
@@ -1216,7 +1063,6 @@
             });
         }
 
-        // Satu listener untuk seluruh tabel (event delegation), bukan satu listener per checkbox.
         if (tabel) {
             tabel.addEventListener('change', function(event) {
                 if (event.target && event.target.classList && event.target.classList.contains('cek-siswa')) {
@@ -1226,7 +1072,6 @@
         }
     })();
 
-    // ===== PENCARIAN DAN FILTER =====
     (function() {
         const inputCari = document.getElementById('searchSiswa');
         const selectFilter = document.getElementById('filterStatus');
@@ -1234,7 +1079,6 @@
         const barisKosong = document.getElementById('barisKosongCari');
         const hitungEl = document.getElementById('hitungTampil');
 
-        // Daftar baris disimpan sekali, tidak dicari ulang setiap mengetik.
         const semuaBaris = Array.prototype.slice.call(document.querySelectorAll('.baris-siswa'));
         let timerCari = null;
 
@@ -1262,7 +1106,6 @@
                     const nomor = row.querySelector('.no-urut');
                     if (nomor && nomor.textContent !== String(tampil)) nomor.textContent = tampil;
                 } else {
-                    // Baris yang tersembunyi tidak boleh ikut terkirim (minat maupun hapus).
                     const cb = row.querySelector('.cek-siswa');
                     if (cb && cb.checked) cb.checked = false;
                 }
@@ -1274,7 +1117,6 @@
             perbaruiPilihan();
         }
 
-        // Pencarian ditunda sebentar (debounce) supaya tidak menyaring ulang di setiap ketukan tombol.
         inputCari.addEventListener('input', function() {
             clearTimeout(timerCari);
             timerCari = setTimeout(terapkanFilter, 150);
@@ -1282,20 +1124,18 @@
         selectFilter.addEventListener('change', terapkanFilter);
         selectMinat.addEventListener('change', terapkanFilter);
 
-        selectFilter.value = <%- JSON.stringify(filterAwalVal) %>;
+        selectFilter.value = <%- safeJson(filterAwalVal) %>;
 
-        // Filter status minat dari tautan dashboard, contoh: /operator/siswa?minat=belum_respon
         try {
             const minatAwal = new URLSearchParams(window.location.search).get('minat');
             if (minatAwal && Array.prototype.some.call(selectMinat.options, function(o) { return o.value === minatAwal; })) {
                 selectMinat.value = minatAwal;
             }
-        } catch (e) { /* abaikan */ }
+        } catch (e) {}
 
         terapkanFilter();
     })();
 
-    // ===== MODAL EDIT =====
     function bukaModalEdit(button) {
         let s;
 
@@ -1322,15 +1162,11 @@
         bukaModal('modalEdit');
     }
 
-    // ===== VALIDASI INPUT =====
-    const PANJANG_NISN = 10; // samakan dengan PANJANG_NISN di siswaController (null = tidak dibatasi)
+    const PANJANG_NISN = 10;
     const REGEX_ANGKA_SAJA = /^[0-9]+$/;
     const REGEX_HURUF_SAJA_SISWA = /^[A-Za-zÀ-ÖØ-öø-ÿ]+(?: [A-Za-zÀ-ÖØ-öø-ÿ]+)*$/;
     const REGEX_SEKOLAH_SISWA = /^[A-Za-zÀ-ÖØ-öø-ÿ0-9]+(?: [A-Za-zÀ-ÖØ-öø-ÿ0-9]+)*$/;
 
-    // NAMA (DAFTAR PUTIH): hanya huruf, spasi, apostrof ('), titik (.), dan strip (-).
-    // Harus diawali huruf; tanda baca yang sama tidak boleh berulang.
-    // (samakan dengan REGEX_NAMA_VALID di siswaController)
     const REGEX_NAMA_VALID = /^\p{L}[\p{L}\p{M}'’.\- ]*$/u;
     const REGEX_NAMA_TANDA_BERULANG = /([.'’\-])\1/;
     const REGEX_NAMA_KARAKTER_DILARANG = /[^\p{L}\p{M}'’.\- ]/gu;
@@ -1340,9 +1176,6 @@
         return REGEX_NAMA_VALID.test(t) && !REGEX_NAMA_TANDA_BERULANG.test(t);
     }
 
-    // Jenjang sekolah asal: hanya SMP / MTs / SMPLB / Paket B / SKB SPNF.
-    // Kata jenjang PERTAMA yang ditemukan di teks menentukan hasilnya
-    // (mis. "SMA Negeri 1" ditolak, "SMPN 3 Padang" diterima).
     const JENJANG_DIIZINKAN = ['SMP', 'SMPN', 'SMPS', 'SMPIT', 'SMPLB', 'MTS', 'MTSN', 'MTSS', 'PAKETB', 'SKB', 'SPNF', 'PKBM'];
     const JENJANG_DITOLAK = ['SMA', 'SMAN', 'SMAS', 'SMAIT', 'SMALB', 'SMK', 'SMKN', 'SMKS',
         'MA', 'MAN', 'MAS', 'MAK', 'SD', 'SDN', 'SDS', 'SDIT', 'SDLB', 'MI', 'MIN', 'MIS',
@@ -1369,7 +1202,6 @@
         input.value = input.value.replace(/[^0-9]/g, '');
     }
 
-    // Nama: buang semua karakter selain huruf, spasi, apostrof, titik, dan strip.
     function sanitizeNamaSiswa(input) {
         let val = input.value.replace(REGEX_NAMA_KARAKTER_DILARANG, '');
         input.value = val.replace(/\s{2,}/g, ' ');
@@ -1432,7 +1264,6 @@
         if (!sekolahVal || !REGEX_SEKOLAH_SISWA.test(sekolahVal)) return gagal('Sekolah asal wajib diisi dengan huruf, angka, dan spasi.', form.elements.sekolah_asal);
         if (!sekolahAsalValid(sekolahVal)) return gagal('Sekolah asal hanya boleh SMP / MTs / SMPLB / Paket B / SKB SPNF (contoh: SMPN 1 Padang). Data SMA/SMK/MA tidak diterima.', form.elements.sekolah_asal);
 
-        // Pekerjaan orang tua OPSIONAL: kosong = otomatis "Tidak bekerja" di server.
         if (ayahVal && !REGEX_HURUF_SAJA_SISWA.test(ayahVal)) return gagal('Pekerjaan ayah hanya boleh berisi huruf dan spasi (boleh dikosongkan).', form.elements.pekerjaan_ayah);
         if (ibuVal && !REGEX_HURUF_SAJA_SISWA.test(ibuVal)) return gagal('Pekerjaan ibu hanya boleh berisi huruf dan spasi (boleh dikosongkan).', form.elements.pekerjaan_ibu);
 

@@ -1,8 +1,5 @@
 const rateLimit = require('express-rate-limit');
 
-// Dibatasi per USERNAME (bukan per IP), karena satu sekolah biasanya satu IP.
-// Hanya login siswa yang gagal (status 401) yang dihitung; login staf tidak terpengaruh.
-// Untuk express-rate-limit versi 6 ke bawah, ganti "limit" menjadi "max".
 const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 10,

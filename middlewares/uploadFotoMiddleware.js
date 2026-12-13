@@ -13,7 +13,14 @@ const storage = multer.diskStorage({
 
 const uploadFoto = multer({
     storage: storage,
-    limits: { fileSize: 2 * 1024 * 1024 }, // maksimal 2MB
+    limits: {
+        fileSize: 2 * 1024 * 1024,
+        files: 1,
+        fields: 20,
+        parts: 21,
+        fieldNestingDepth: 1,
+        fieldArrayIndexLimit: 10
+    },
     fileFilter: (req, file, cb) => {
         const allowedTypes = ['.png', '.jpg', '.jpeg'];
         const ext = path.extname(file.originalname).toLowerCase();
