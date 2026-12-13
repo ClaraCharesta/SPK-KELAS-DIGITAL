@@ -18,7 +18,7 @@ const SISWA_IDLE_MENIT = angkaPositif(process.env.SISWA_IDLE_MENIT, 15);
 const SISWA_ABSOLUT_JAM = angkaPositif(process.env.SISWA_ABSOLUT_JAM, 8);
 const SISWA_PERINGATAN_DETIK = angkaPositif(process.env.SISWA_PERINGATAN_DETIK, 60);
 
-const STAF_IDLE_MENIT = angkaPositif(process.env.STAF_IDLE_MENIT, 30);
+const STAF_IDLE_MENIT = angkaPositif(process.env.STAF_IDLE_MENIT, 15);
 const STAF_ABSOLUT_JAM = angkaPositif(process.env.STAF_ABSOLUT_JAM, 8);
 const STAF_PERINGATAN_DETIK = angkaPositif(process.env.STAF_PERINGATAN_DETIK, 60);
 
