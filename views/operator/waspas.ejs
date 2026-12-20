@@ -24,7 +24,7 @@
                             <li>Hanya siswa yang <strong>berminat</strong> (dikonfirmasi siswa atau operator) yang ikut perankingan.</li>
                             <li>Pastikan bobot kriteria sudah ada dan semua siswa yang berminat sudah punya nilai lengkap. Siswa yang belum merespons perlu diselesaikan dulu di menu Data Siswa.</li>
                             <li>Jumlah siswa berminat harus lebih banyak minimal 1 dari kuota.</li>
-                            <li>Klik <strong>"Hitung Ranking WASPAS"</strong>. Siswa yang masuk peringkat kuota otomatis berstatus <strong>Masuk Kelas Digital</strong>, sisanya <strong>Tidak Masuk Kelas Digital</strong>.</li>
+                            <li>Klik <strong>"Hitung Ranking WASPAS"</strong>. Siswa yang masuk peringkat kuota otomatis berstatus <strong>Diterima di Kelas Digital</strong>, sisanya <strong>Tidak Diterima di Kelas Digital</strong>.</li>
                             <li>
                                 Jika ada siswa dengan <strong>nilai akhir yang sama</strong>, sistem mengurutkannya berdasarkan kriteria yang paling penting.
                                 Kalau semua nilainya tetap sama, urutan mengikuti urutan data.
@@ -473,15 +473,15 @@
                             <input type="text" id="searchSiswa" placeholder="Cari nama atau NISN siswa..." class="search-input" onkeyup="filterTabelSiswa()">
 
                             <div class="status-legend">
-                                <span><span class="dot-legend badge-diterima"></span> Masuk Kelas Digital</span>
-                                <span><span class="dot-legend badge-tidak_diterima"></span> Tidak Masuk Kelas Digital</span>
+                                <span><span class="dot-legend badge-diterima"></span> Diterima di Kelas Digital</span>
+                                <span><span class="dot-legend badge-tidak_diterima"></span> Tidak Diterima di Kelas Digital</span>
                                 <% if (tampilSeri) { %>
                                     <span><span class="badge-seri badge-seri-legend">Nilai sama</span> Nilainya sama dengan siswa lain (urutan sudah diatur otomatis)</span>
                                 <% } %>
                             </div>
 
                             <p class="info-kuota">
-                                Masuk Kelas Digital: <strong><%= jumlahDiterima %> / <%= kuota %></strong> kuota
+                                Diterima di Kelas Digital: <strong><%= jumlahDiterima %> / <%= kuota %></strong> kuota
                                 <% if (!terkunci) { %> &middot; <em>hasil sementara, belum difinalisasi</em><% } %>
                             </p>
 
@@ -518,9 +518,9 @@
                                                 <td><strong><%= parseFloat(h.nilai_akhir_q).toFixed(4) %></strong></td>
                                                 <td>
                                                     <% if (statusBaris === 'diterima') { %>
-                                                        <span class="badge badge-diterima">Masuk Kelas Digital</span>
+                                                        <span class="badge badge-diterima">Diterima di Kelas Digital</span>
                                                     <% } else { %>
-                                                        <span class="badge badge-tidak_diterima">Tidak Masuk Kelas Digital</span>
+                                                        <span class="badge badge-tidak_diterima">Tidak Diterima di Kelas Digital</span>
                                                     <% } %>
                                                 </td>
                                             </tr>
