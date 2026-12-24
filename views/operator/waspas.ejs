@@ -22,9 +22,10 @@
                     <div id="tutorialWaspas" class="tutorial-content">
                         <ol class="tutorial-list">
                             <li>Hanya siswa yang <strong>berminat</strong> (dikonfirmasi siswa atau operator) yang ikut perankingan.</li>
-                            <li>Pastikan bobot kriteria sudah ada dan semua siswa yang berminat sudah punya nilai lengkap. Siswa yang belum merespons perlu diselesaikan dulu di menu Data Siswa.</li>
+                            <li>Pastikan bobot kriteria sudah ada dan semua siswa yang berminat sudah punya nilai lengkap. Siswa yang belum merespons perlu diselesaikan dulu di menu Status Minat Siswa.</li>
                             <li>Jumlah siswa berminat harus lebih banyak minimal 1 dari kuota.</li>
-                            <li>Klik <strong>"Hitung Ranking WASPAS"</strong>. Siswa yang masuk peringkat kuota otomatis berstatus <strong>Diterima di Kelas Digital</strong>, sisanya <strong>Tidak Diterima di Kelas Digital</strong>.</li>
+                            <li>Klik <strong>"Hitung Ranking WASPAS"</strong>. Setelah itu, centang siswa yang dipilih untuk diterima. Keputusan boleh berbeda dari urutan ranking, tetapi jumlahnya tidak boleh melebihi kuota.</li>
+                            <li>Klik <strong>"Simpan Keputusan"</strong> untuk menyimpan pilihan, lalu klik <strong>"Finalisasi Hasil"</strong> setelah yakin.</li>
                             <li>
                                 Jika ada siswa dengan <strong>nilai akhir yang sama</strong>, sistem mengurutkannya berdasarkan kriteria yang paling penting.
                                 Kalau semua nilainya tetap sama, urutan mengikuti urutan data.
@@ -54,7 +55,7 @@
                     const kuotaBelumTerpenuhi = cekData ? (cekData.totalSiswa <= kuotaNum) : false;
 
                     const statusDariRanking = function(h) {
-                        return Number(h.ranking) <= kuotaNum ? 'diterima' : 'tidak_diterima';
+                        return h.status_penerimaan === 'diterima' ? 'diterima' : 'tidak_diterima';
                     };
 
                     const adaHasil = Array.isArray(hasilRanking) && hasilRanking.length > 0;
@@ -164,7 +165,7 @@
                                     <td>
                                         <span class="badge badge-<%= belumKonfirmasi === 0 ? 'diterima' : 'tidak_diterima' %>"><%= belumKonfirmasi %> siswa</span>
                                         <% if (belumKonfirmasi > 0) { %>
-                                            <a href="/operator/siswa" class="link-bantu">Lihat &amp; hubungi</a>
+                                            <a href="/operator/siswa?minat=belum_respon" class="link-bantu">Kelola status minat siswa</a>
                                         <% } %>
                                     </td>
                                 </tr>
@@ -184,7 +185,7 @@
                                     <td>
                                         <span class="badge badge-<%= infoAkun.belumAktif === 0 ? 'diterima' : 'tidak_diterima' %>"><%= infoAkun.belumAktif %> siswa</span>
                                         <% if (infoAkun.belumAktif > 0) { %>
-                                            <a href="/operator/siswa?filter=belum_aktif" class="link-bantu">Lihat &amp; hubungi</a>
+                                            <a href="/admin/siswa?filter=belum_aktif" class="link-bantu">Minta admin mengelola akun siswa</a>
                                         <% } %>
                                     </td>
                                 </tr>
@@ -337,10 +338,10 @@
 
                             <div class="sub-pane" data-sub="5">
                                 <h4>5. Rekap Total WSM, WPM, dan Nilai Akhir Q</h4>
-                                <p class="catatan-kecil">Q = (&lambda; &times; Total WSM) + ((1 &minus; &lambda;) &times; Total WPM), dengan &lambda; = <%= detailPerhitungan.lambda %>. Total baris: <strong><%= detailPerhitungan.hasil.length %> siswa</strong>.</p>
+                                <p class="catatan-kecil">Untuk setiap siswa, &lambda;<sub>i</sub> = Var(Q2<sub>i</sub>) / [Var(Q1<sub>i</sub>) + Var(Q2<sub>i</sub>)], dengan Var(r<sub>ij</sub>) = (0,05 &times; r<sub>ij</sub>)<sup>2</sup>. Nilai akhir tiap siswa dihitung dengan Q<sub>i</sub> = (&lambda;<sub>i</sub> &times; WSM<sub>i</sub>) + ((1 &minus; &lambda;<sub>i</sub>) &times; WPM<sub>i</sub>). &lambda; dapat berbeda untuk setiap siswa. Total baris: <strong><%= detailPerhitungan.hasil.length %> siswa</strong>.</p>
                                 <div class="table-scroll">
                                     <table class="data-table">
-                                        <thead><tr><th>Rank</th><th>Siswa</th><th>Total WSM</th><th>Total WPM</th><th>Nilai Q</th></tr></thead>
+                                        <thead><tr><th>Rank</th><th>Siswa</th><th>Total WSM</th><th>Total WPM</th><th>Var(Q1)</th><th>Var(Q2)</th><th>&lambda; optimal</th><th>Nilai Q</th></tr></thead>
                                         <tbody>
                                             <% detailPerhitungan.hasil.forEach(function(h) {
                                                 const rekapSeri = tampilSeri && !!h.seri;
@@ -353,6 +354,9 @@
                                                     </td>
                                                     <td><%= h.wsm.toFixed(4) %></td>
                                                     <td><%= h.wpm.toFixed(4) %></td>
+                                                    <td><%= h.variansWSM.toFixed(8) %></td>
+                                                    <td><%= h.variansWPM.toFixed(8) %></td>
+                                                    <td><%= h.lambda.toFixed(4) %></td>
                                                     <td><strong><%= h.q.toFixed(4) %></strong></td>
                                                 </tr>
                                             <% }); %>
@@ -485,22 +489,29 @@
                                 <% if (!terkunci) { %> &middot; <em>hasil sementara, belum difinalisasi</em><% } %>
                             </p>
 
+                            <% if (!terkunci) { %>
+                                <form id="formKeputusan" action="/operator/waspas/keputusan" method="POST">
+                                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                    <p class="info-kuota">Pilih siswa yang diterima. Maksimal <strong><%= kuota %></strong> siswa. Rank dan nilai WASPAS tetap.</p>
+                            <% } %>
                             <div class="table-scroll table-scroll-besar">
                                 <table class="data-table">
                                     <thead>
                                         <tr>
                                             <th>Rank</th><th>NISN</th><th>Nama</th>
-                                            <% if (adaDetailWaspas) { %><th>WSM</th><th>WPM</th><% } %>
+                                            <% if (adaDetailWaspas) { %><th>WSM</th><th>WPM</th><th>&lambda; optimal</th><% } %>
                                             <th>Nilai Q</th><th>Status</th>
+                                            <% if (!terkunci) { %><th>Pilih</th><% } %>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <% hasilRanking.forEach(function(h) {
+                                        <% hasilRanking.forEach(function(h, index) {
                                             const d = detailMap[h.id_siswa];
                                             const statusBaris = statusDariRanking(h);
                                             const barisSeri = tampilSeri && !!(d && d.seri);
+                                            const batasPenerimaan = index > 0 && statusDariRanking(hasilRanking[index - 1]) === 'diterima' && statusBaris !== 'diterima';
                                         %>
-                                            <tr class="baris-siswa <%= statusBaris === 'diterima' ? 'baris-diterima' : '' %> <%= barisSeri ? 'baris-seri' : '' %>"
+                                            <tr class="baris-siswa <%= statusBaris === 'diterima' ? 'baris-diterima' : '' %> <%= barisSeri ? 'baris-seri' : '' %> <%= batasPenerimaan ? 'batas-penerimaan' : '' %>"
                                                 data-nama="<%= h.nama.toLowerCase() %>" data-nisn="<%= h.nisn %>">
                                                 <td><strong>#<%= h.ranking %></strong></td>
                                                 <td><%= h.nisn %></td>
@@ -514,6 +525,7 @@
                                                 <% if (adaDetailWaspas) { %>
                                                     <td><%= d ? d.wsm.toFixed(4) : '-' %></td>
                                                     <td><%= d ? d.wpm.toFixed(4) : '-' %></td>
+                                                    <td><%= d ? d.lambda.toFixed(4) : '-' %></td>
                                                 <% } %>
                                                 <td><strong><%= parseFloat(h.nilai_akhir_q).toFixed(4) %></strong></td>
                                                 <td>
@@ -523,11 +535,21 @@
                                                         <span class="badge badge-tidak_diterima">Tidak Diterima di Kelas Digital</span>
                                                     <% } %>
                                                 </td>
+                                                <% if (!terkunci) { %>
+                                                    <td><label><input class="pilihan-diterima" type="checkbox" name="diterima" value="<%= h.id_siswa %>" <%= statusBaris === 'diterima' ? 'checked' : '' %> aria-label="Pilih <%= h.nama %> untuk diterima"></label></td>
+                                                <% } %>
                                             </tr>
                                         <% }); %>
                                     </tbody>
                                 </table>
                             </div>
+                            <% if (!terkunci) { %>
+                                    <button type="submit" class="btn-secondary btn-kecil" id="tombolSimpanKeputusan">
+                                        <i class="bi bi-save"></i> Simpan Keputusan
+                                    </button>
+                                </form>
+                                <p id="peringatanKuota" class="alert alert-danger" hidden>Pilihan siswa melebihi kuota. Kurangi pilihan sebelum menyimpan.</p>
+                            <% } %>
 
                             <% if (terkunci) { %>
                                 <div class="alert alert-terkunci alert-terkunci-bawah">
@@ -675,6 +697,28 @@
         })();
 
         (function() {
+            const formKeputusan = document.getElementById('formKeputusan');
+            if (formKeputusan) {
+                const pilihan = Array.from(formKeputusan.querySelectorAll('.pilihan-diterima'));
+                const kuotaMaks = <%= kuotaNum %>;
+                const peringatan = document.getElementById('peringatanKuota');
+                formKeputusan.addEventListener('change', function(e) {
+                    if (!e.target.matches('.pilihan-diterima')) return;
+                    const checked = pilihan.filter(function(item) { return item.checked; });
+                    if (checked.length > kuotaMaks) e.target.checked = false;
+                    peringatan.hidden = pilihan.filter(function(item) { return item.checked; }).length <= kuotaMaks;
+                });
+                formKeputusan.addEventListener('submit', function(e) {
+                    const count = pilihan.filter(function(item) { return item.checked; }).length;
+                    if (count > kuotaMaks) {
+                        e.preventDefault();
+                        peringatan.hidden = false;
+                    } else {
+                        try { sessionStorage.setItem(STEP_KEY, '3'); } catch (err) {}
+                    }
+                });
+            }
+
             const formHitung = document.getElementById('formHitung');
             if (formHitung) {
                 formHitung.addEventListener('submit', function(e) {

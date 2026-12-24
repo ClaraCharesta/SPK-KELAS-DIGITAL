@@ -191,6 +191,52 @@ const waspasModel = {
         );
     },
 
+    async simpanKeputusanPenerimaan(id_periode, idsDiterima, kuota) {
+        const conn = await db.getConnection();
+        try {
+            await conn.beginTransaction();
+            const [[periode]] = await conn.query(
+                'SELECT status_penyelesaian FROM periode_seleksi WHERE id_periode = ? FOR UPDATE', [id_periode]
+            );
+            if (!periode || periode.status_penyelesaian === 'selesai') {
+                await conn.rollback();
+                return { ok: false, alasan: 'HASIL_USANG' };
+            }
+            if (idsDiterima.length > kuota) {
+                await conn.rollback();
+                return { ok: false, alasan: 'MELEBIHI_KUOTA' };
+            }
+            const [[{ total }]] = await conn.query(
+                'SELECT COUNT(*) AS total FROM hasil_waspas WHERE id_periode = ?', [id_periode]
+            );
+            const [[{ cocok }]] = await conn.query(
+                'SELECT COUNT(*) AS cocok FROM hasil_waspas WHERE id_periode = ? AND id_siswa IN (?)',
+                [id_periode, idsDiterima.length ? idsDiterima : [-1]]
+            );
+            if (cocok !== idsDiterima.length || total === 0) {
+                await conn.rollback();
+                return { ok: false, alasan: 'HASIL_USANG' };
+            }
+            await conn.query(
+                "UPDATE siswa s JOIN hasil_waspas hw ON hw.id_siswa = s.id_siswa SET s.status_penerimaan = 'tidak_diterima' WHERE hw.id_periode = ?",
+                [id_periode]
+            );
+            if (idsDiterima.length) {
+                await conn.query(
+                    "UPDATE siswa SET status_penerimaan = 'diterima' WHERE id_periode = ? AND id_siswa IN (?)",
+                    [id_periode, idsDiterima]
+                );
+            }
+            await conn.commit();
+            return { ok: true };
+        } catch (err) {
+            await conn.rollback();
+            throw err;
+        } finally {
+            conn.release();
+        }
+    },
+
     async resetStatusPenerimaan(id_periode) {
         await db.query(
             "UPDATE siswa SET status_penerimaan = 'belum_diproses' WHERE id_periode = ?",
@@ -221,7 +267,7 @@ const waspasModel = {
             await conn.beginTransaction();
 
             const [[p]] = await conn.query(
-                'SELECT status_penyelesaian FROM periode_seleksi WHERE id_periode = ? FOR UPDATE',
+                'SELECT status_penyelesaian, kuota_kelas_digital FROM periode_seleksi WHERE id_periode = ? FOR UPDATE',
                 [id_periode]
             );
 
@@ -243,6 +289,15 @@ const waspasModel = {
             if (jumlahHasil === 0) {
                 await conn.rollback();
                 return { ok: false, alasan: 'TIDAK_ADA_HASIL' };
+            }
+
+            const [[{ jumlahDiterima }]] = await conn.query(
+                "SELECT COUNT(*) AS jumlahDiterima FROM siswa WHERE id_periode = ? AND status_penerimaan = 'diterima'",
+                [id_periode]
+            );
+            if (jumlahDiterima > Number(p.kuota_kelas_digital)) {
+                await conn.rollback();
+                return { ok: false, alasan: 'MELEBIHI_KUOTA' };
             }
 
             const [[{ jumlahBerminat }]] = await conn.query(
@@ -319,7 +374,8 @@ const waspasModel = {
              FROM hasil_waspas hw
              JOIN siswa s ON hw.id_siswa = s.id_siswa
              WHERE hw.id_periode = ?
-             ORDER BY hw.ranking ASC`,
+             ORDER BY CASE WHEN s.status_penerimaan = 'diterima' THEN 0 ELSE 1 END,
+                      hw.ranking ASC`,
             [id_periode]
         );
         return rows;

@@ -6,7 +6,7 @@ function namaKriteria(k) {
     return k.nama_kriteria || k.id_kriteria;
 }
 
-function hitungWASPAS(siswaData, kriteriaList, bobotList, lambda = 0.5) {
+function hitungWASPAS(siswaData, kriteriaList, bobotList) {
     const bobotMap = {};
     bobotList.forEach(b => { bobotMap[b.id_kriteria] = parseFloat(b.nilai_bobot); });
 
@@ -49,6 +49,8 @@ function hitungWASPAS(siswaData, kriteriaList, bobotList, lambda = 0.5) {
     const hasil = matrixNormalisasi.map(normBaris => {
         let wsm = 0;
         let wpm = 1;
+        let variansWSM = 0;
+        let variansWPM = 0;
         const detailKriteria = {};
 
         kriteriaList.forEach(k => {
@@ -57,9 +59,11 @@ function hitungWASPAS(siswaData, kriteriaList, bobotList, lambda = 0.5) {
 
             const kontribusiWSM = r * bobot;
             const kontribusiWPM = Math.pow(r, bobot);
+            const variansNormalisasi = Math.pow(0.05 * r, 2);
 
             wsm += kontribusiWSM;
             wpm *= kontribusiWPM;
+            variansWSM += Math.pow(bobot, 2) * variansNormalisasi;
 
             detailKriteria[k.id_kriteria] = {
                 nilaiNormalisasi: r,
@@ -69,6 +73,13 @@ function hitungWASPAS(siswaData, kriteriaList, bobotList, lambda = 0.5) {
             };
         });
 
+        kriteriaList.forEach(k => {
+            const bobot = bobotMap[k.id_kriteria] || 0;
+            // Equivalent to (w * Q2 / r)^2 * Var(r), with the r terms cancelled.
+            variansWPM += Math.pow(0.05 * bobot * wpm, 2);
+        });
+        const totalVarians = variansWSM + variansWPM;
+        const lambda = totalVarians > 0 ? Math.max(0, Math.min(1, variansWPM / totalVarians)) : 0;
         const q = (lambda * wsm) + ((1 - lambda) * wpm);
 
         return {
@@ -76,6 +87,9 @@ function hitungWASPAS(siswaData, kriteriaList, bobotList, lambda = 0.5) {
             nama: normBaris.nama,
             wsm,
             wpm,
+            lambda,
+            variansWSM,
+            variansWPM,
             q,
             seri: false,
             kelompokSeri: null,
@@ -185,7 +199,6 @@ function hitungWASPAS(siswaData, kriteriaList, bobotList, lambda = 0.5) {
     };
 
     return {
-        lambda,
         kriteriaList,
         bobotMap,
         maxNilai,

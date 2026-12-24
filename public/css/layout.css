@@ -1412,6 +1412,7 @@ tr.baris-besar td { background:#fffaf0; }
 .waspas-page .table-scroll.table-scroll-besar { max-height: 560px; }
 
 tr.baris-diterima td { background:#f3fbf6; }
+tr.batas-penerimaan td { border-top:3px solid #b3261e !important; }
 
 
 .badge-seri {

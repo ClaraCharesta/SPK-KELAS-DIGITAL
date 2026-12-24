@@ -2,14 +2,14 @@ const express = require('express');
 const router = express.Router();
 const akunSiswaController = require('../controllers/akunSiswaController');
 
-function hanyaAdminOperator(req, res, next) {
+function hanyaAdmin(req, res, next) {
     const user = req.session && req.session.user;
 
     if (!user) {
         return res.redirect('/login');
     }
 
-    if (!['admin', 'operator'].includes(user.role)) {
+    if (user.role !== 'admin') {
         return res.status(403).send('Akses ditolak.');
     }
 
@@ -18,25 +18,25 @@ function hanyaAdminOperator(req, res, next) {
 
 router.get(
     '/kartu',
-    hanyaAdminOperator,
+    hanyaAdmin,
     akunSiswaController.kartuSemua
 );
 
 router.get(
     '/:id/kartu',
-    hanyaAdminOperator,
+    hanyaAdmin,
     akunSiswaController.kartuSatu
 );
 
 router.post(
     '/generate',
-    hanyaAdminOperator,
+    hanyaAdmin,
     akunSiswaController.generate
 );
 
 router.post(
     '/:id_siswa/reset-password',
-    hanyaAdminOperator,
+    hanyaAdmin,
     akunSiswaController.resetPassword
 );
 

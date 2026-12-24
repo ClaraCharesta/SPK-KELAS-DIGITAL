@@ -59,11 +59,13 @@
                         </div>
                         <div class="table-scroll">
                         <table class="data-table">
-                            <thead><tr><th>Rank</th><th>NISN</th><th>Nama</th><th>WSM</th><th>WPM</th><th>Nilai Q</th><th>Status</th></tr></thead>
+                            <thead><tr><th>No.</th><th>NISN</th><th>Nama</th><th>WSM</th><th>WPM</th><th>Nilai Q</th><th>Status</th></tr></thead>
                             <tbody>
-                                <% hasilRanking.forEach(function(h) { %>
-                                    <tr>
-                                        <td>#<%= h.ranking %></td>
+                                <% hasilRanking.forEach(function(h, index) {
+                                    const batasPenerimaan = index > 0 && hasilRanking[index - 1].status_penerimaan === 'diterima' && h.status_penerimaan !== 'diterima';
+                                %>
+                                    <tr class="<%= batasPenerimaan ? 'batas-penerimaan' : '' %>">
+                                        <td><%= index + 1 %></td>
                                         <td><%= h.nisn %></td>
                                         <td><%= h.nama %></td>
                                         <td><%= (h.nilai_wsm !== undefined && h.nilai_wsm !== null) ? parseFloat(h.nilai_wsm).toFixed(4) : '-' %></td>

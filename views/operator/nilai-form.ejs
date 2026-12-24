@@ -40,14 +40,14 @@
                 <% } else if (!bobotOk) { %>
                     <div class="alert u-style-df7db08184">
                         <i class="bi bi-exclamation-triangle-fill"></i>
-                        Input nilai dinonaktifkan karena <strong>pembobotan FUCOM belum selesai atau belum konsisten</strong>.
+                        Input nilai dinonaktifkan karena <strong>pembobotan FUCOM belum difinalisasi</strong>.
                         Selesaikan di menu <a href="/operator/fucom" class="u-style-0b87e9e0af">Pembobotan Kriteria</a>.
                     </div>
                 <% } else if (jumlahBelumRespon > 0) { %>
                     <div class="alert u-style-df7db08184">
                         <i class="bi bi-exclamation-triangle-fill"></i>
                         Input nilai dinonaktifkan karena masih ada <strong><%= jumlahBelumRespon %> siswa</strong> yang belum merespons.
-                        Selesaikan di menu <a href="/operator/siswa" class="u-style-0b87e9e0af">Data Siswa</a>.
+                        Hubungi admin untuk mengisi data siswa melalui <a href="/admin/siswa" class="u-style-0b87e9e0af">menu Data Siswa</a>.
                     </div>
                 <% } %>
 

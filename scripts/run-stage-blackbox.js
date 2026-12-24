@@ -109,14 +109,14 @@ async function main() {
 
     const adminCookie = await checkPages('admin', {
         username: 'stage_admin', password: 'Stage-Admin-123'
-    }, ['/admin/dashboard', '/admin/akun-admin', '/admin/periode', '/admin/kriteria', '/admin/log', '/admin/riwayat', '/profile']);
+    }, ['/admin/dashboard', '/admin/akun-admin', '/admin/periode', '/admin/kriteria', '/admin/siswa', '/admin/log', '/admin/riwayat', '/profile']);
 
     const operatorLogin = await login('stage_operator', 'Stage-Operator-123');
     assert.equal(operatorLogin.response.status, 302);
     assert.notEqual(operatorLogin.cookie, operatorLogin.oldCookie);
     pass('OPERATOR-LOGIN', 'Operator login succeeds with session regeneration.');
 
-    const operatorRoutes = ['/operator/dashboard', '/operator/siswa', '/operator/nilai', '/operator/fucom', '/operator/waspas', '/operator/laporan', '/profile'];
+    const operatorRoutes = ['/operator/dashboard', '/operator/nilai', '/operator/fucom', '/operator/waspas', '/operator/laporan', '/profile'];
     for (const route of operatorRoutes) {
         const page = await request(route, { cookie: operatorLogin.cookie });
         assert.equal(page.response.status, 200, `Operator can open ${route}.`);
@@ -127,12 +127,13 @@ async function main() {
     assert.equal(crossRole.response.status, 403);
     pass('OPERATOR-ROLE-GUARD', 'Operator cannot open admin routes.');
 
-    const operatorPage = await request('/operator/siswa', { cookie: operatorLogin.cookie });
-    const operatorToken = csrfFrom(operatorPage.text);
+    const adminUploadLogin = await login('stage_admin', 'Stage-Admin-123');
+    const adminPage = await request('/admin/siswa', { cookie: adminUploadLogin.cookie });
+    const adminToken = csrfFrom(adminPage.text);
     const form = new FormData();
-    form.set('_csrf', operatorToken);
+    form.set('_csrf', adminToken);
     form.set('fileExcel', new Blob(['not-an-excel-file']), 'fake.xlsx');
-    const badWorkbook = await request('/operator/siswa/import', { cookie: operatorLogin.cookie, method: 'POST', body: form });
+    const badWorkbook = await request('/admin/siswa/import', { cookie: adminUploadLogin.cookie, method: 'POST', body: form });
     assert.equal(badWorkbook.response.status, 415);
     pass('UPLOAD-SIGNATURE', 'File with an Excel extension but invalid signature was rejected.');
 

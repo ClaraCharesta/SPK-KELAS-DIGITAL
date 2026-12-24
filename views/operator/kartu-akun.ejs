@@ -12,7 +12,7 @@
     <div class="bar">
         <h1><%= judul %> (<%= kartuList.length %> kartu)</h1>
         <div>
-            <a href="/operator/siswa">Kembali</a>
+            <a href="/<%= basePath || 'operator' %>/siswa">Kembali</a>
             <button class="utama" onclick="window.print()">Cetak</button>
         </div>
     </div>

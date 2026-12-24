@@ -321,7 +321,7 @@ function generateLaporanPDF(res, data) {
         PAGE_WIDTH - MARGIN
     ];
     const rankAligns = ['center', 'left', 'left', 'center', 'center'];
-    const rankHeader = ['Rank', 'NISN', 'Nama', 'Nilai Q', 'Keterangan'];
+    const rankHeader = ['No.', 'NISN', 'Nama', 'Nilai Q', 'Keterangan'];
 
     const barisRanking = hasilRanking.map((h, i) => {
         const masuk = isMasuk(h.status_penerimaan);
@@ -329,7 +329,7 @@ function generateLaporanPDF(res, data) {
 
         return {
             cells: [
-                String(h.ranking),
+                String(i + 1),
                 String(h.nisn),
                 String(h.nama),
                 formatAngka(h.nilai_akhir_q, 4),

@@ -77,7 +77,7 @@ async function hitungDiterimaKepsek(latestPeriode) {
     hasilRanking.forEach(function (h) {
         if (mundurSet.has(String(h.id_siswa))) return;
 
-        if (Number(h.ranking) <= kuota) diterima++;
+        if (h.status_penerimaan === 'diterima') diterima++;
         else tidakDiterima++;
     });
 
@@ -202,11 +202,11 @@ async function bangunProgres(periodeAktif) {
         },
         {
             no: 2,
-            judul: 'Data Siswa',
+            judul: 'Status Minat Siswa',
             selesai: total > 0,
             detail: total > 0 ? total + ' siswa terdaftar' : 'Belum ada data siswa',
             href: LINK.siswa,
-            aksi: 'Buka menu Data Siswa'
+            aksi: 'Buka menu Status Minat Siswa'
         },
         {
             no: 3,
@@ -283,11 +283,11 @@ async function bangunProgres(periodeAktif) {
     }
 
     if (!bobotFinal) {
-        tambah('peringatan', 'Pembobotan FUCOM belum final. Seluruh tombol di menu Data Siswa tetap nonaktif sampai bobot final.', LINK.fucom, 'Buka Pembobotan');
+        tambah('peringatan', 'Pembobotan FUCOM belum final. Pengubahan status minat di menu Status Minat Siswa tetap nonaktif sampai bobot final.', LINK.fucom, 'Buka Pembobotan');
     }
 
     if (bobotFinal && total === 0) {
-        tambah('info', 'Belum ada data siswa pada periode ini.', LINK.siswa, 'Tambah / Import Siswa');
+        tambah('info', 'Belum ada data siswa pada periode ini. Minta admin menginputkan data siswa.', LINK.siswa, 'Lihat Status Minat Siswa');
     }
 
     if (tanpaAkun > 0) {
@@ -295,7 +295,7 @@ async function bangunProgres(periodeAktif) {
     }
 
     if (belumRespon > 0) {
-        tambah('peringatan', belumRespon + ' siswa belum merespons kesediaan. Input nilai tetap nonaktif sampai semuanya merespons.', LINK.siswa + '?minat=belum_respon', 'Lihat siswa');
+        tambah('peringatan', belumRespon + ' siswa belum merespons kesediaan. Input nilai tetap nonaktif sampai semuanya merespons.', LINK.siswa + '?minat=belum_respon', 'Kelola status minat');
     }
 
     if (raw.belumLogin > 0) {

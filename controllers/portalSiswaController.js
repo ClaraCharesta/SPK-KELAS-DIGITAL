@@ -62,7 +62,7 @@ const PESAN_ERROR_SIMPAN = {
     PERIODE_TERKUNCI: 'Periode seleksi sudah ditutup atau difinalisasi. Jawaban tidak dapat diubah.',
     AKUN_TIDAK_AKTIF: 'Akun Anda tidak aktif.',
     MINAT_DITOLAK: 'Anda sudah menyatakan tidak berminat.',
-    KRITERIA_TIDAK_LENGKAP: 'Kriteria periode ini belum lengkap. Silakan hubungi operator.',
+    KRITERIA_TIDAK_LENGKAP: 'Kriteria periode ini belum lengkap. Silakan hubungi admin.',
     NILAI_KRITERIA_TIDAK_VALID: 'Semua pertanyaan wajib dijawab dengan skala 1 sampai 5.'
 };
 
@@ -399,7 +399,7 @@ const portalSiswaController = {
             const kembali = '/siswa/ganti-password';
 
             if (!d || !d.wajib_ganti_password) {
-                setFlash(req, 'error', 'Ganti password mandiri tidak tersedia. Hubungi operator jika perlu mereset akun.');
+                setFlash(req, 'error', 'Ganti password mandiri tidak tersedia. Hubungi admin jika perlu mereset akun.');
                 return res.redirect('/siswa');
             }
 

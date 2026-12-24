@@ -4,29 +4,10 @@ const userModel = require('../models/userModel');
 const { hitungFUCOM } = require('../utils/fucomCalculator');
 const { cekTerkunci } = require('../utils/lockHelper');
 const { isPeriodeSudahMulai, pesanBelumMulai } = require('../utils/periodeHelper');
+const { PILIHAN_PHI, nilaiPhiValid, dataPhiLama, labelPhiTerdekat, nilaiPhiTerdekat } = require('../utils/fucomPhi');
 
 const DFC_THRESHOLD = 0.025;
-
-const BOBOT_MINIMAL = 0.03;
-
-const REGEX_SKALA = /^[0-9]([.,][0-9]{1,2})?$/;
-const SKALA_MAKS = 9;
-
-function normalisasiSkala(raw) {
-    const teks = String(raw === undefined || raw === null ? '' : raw).trim();
-
-    if (!REGEX_SKALA.test(teks)) return null;
-
-    const angka = Number(teks.replace(',', '.'));
-
-    if (!Number.isFinite(angka) || angka <= 0 || angka > SKALA_MAKS) return null;
-
-    return String(angka);
-}
-
-function persenIndo(desimal) {
-    return (parseFloat(desimal) * 100).toFixed(2).replace('.', ',') + '%';
-}
+const BATAS_BOBOT_MINIMUM = 0.03;
 
 async function ambilNamaResponden(req) {
     let nama = '';
@@ -40,7 +21,7 @@ async function ambilNamaResponden(req) {
 }
 
 function parseDanValidasiPayload(body, kriteriaList) {
-    const { id_kriteria_urutan } = body;
+    const { id_kriteria_urutan, nilai_phi } = body;
 
     if (!id_kriteria_urutan) {
         return { errorMsg: 'Data tidak lengkap.' };
@@ -59,16 +40,10 @@ function parseDanValidasiPayload(body, kriteriaList) {
         return { errorMsg: 'Urutan kriteria tidak valid. Pastikan semua kriteria dipilih tepat satu kali.' };
     }
 
-    const jumlahPasangan = urutanKriteria.length - 1;
-    const nilaiPerbandingan = [];
-    for (let i = 0; i < jumlahPasangan; i++) {
-        const nilai = normalisasiSkala(body[`nilai_perbandingan_${i}`]);
-        if (nilai === null) {
-            return {
-                errorMsg: 'Nilai perbandingan harus berupa angka lebih dari 0 sampai 9 dengan maksimal 2 angka desimal (contoh: 1 atau 1,5). Nilai 0, 0,0, 0,00, huruf, minus, dan angka 10 ke atas tidak diperbolehkan.'
-            };
-        }
-        nilaiPerbandingan.push(nilai);
+    const phi = (Array.isArray(nilai_phi) ? nilai_phi : (nilai_phi === undefined ? [] : [nilai_phi]))
+        .map(function (nilai) { return Number(String(nilai).replace(',', '.')); });
+    if (phi.length !== urutanKriteria.length - 1 || !phi.every(nilaiPhiValid)) {
+        return { errorMsg: 'Pilih tingkat kepentingan untuk setiap pasangan kriteria.' };
     }
 
     const dataPerbandingan = [];
@@ -77,11 +52,41 @@ function parseDanValidasiPayload(body, kriteriaList) {
             id_kriteria_asal: urutanKriteria[i],
             id_kriteria_pembanding: urutanKriteria[i + 1],
             peringkat_asal: i + 1,
-            nilai_perbandingan: nilaiPerbandingan[i]
+            nilai_perbandingan: phi[i].toFixed(2)
         });
     }
 
     return { dataPerbandingan };
+}
+
+// Pratinjau dihitung dari data perbandingan yang tersimpan di database,
+// sehingga hasilnya tetap ada walau halaman dimuat ulang, logout, atau server restart.
+function buatPratinjau(id_periode, namaResponden, perbandinganData) {
+    const kriteriaOrder = perbandinganData.map(function (row) {
+        return { id_kriteria: row.id_kriteria_asal, nama: row.nama_kriteria_asal };
+    });
+    const barisAkhir = perbandinganData[perbandinganData.length - 1];
+    kriteriaOrder.push({
+        id_kriteria: barisAkhir.id_kriteria_pembanding,
+        nama: barisAkhir.nama_kriteria_pembanding
+    });
+
+    const phi = perbandinganData.map(function (row) { return parseFloat(row.nilai_perbandingan); });
+    const hasil = hitungFUCOM(kriteriaOrder, phi);
+    const bobotDiBawahBatas = hasil.bobot.filter(function (item) {
+        return Number(item.bobot) < BATAS_BOBOT_MINIMUM - 1e-9;
+    });
+
+    return {
+        id_periode: Number(id_periode),
+        bobot: hasil.bobot,
+        dfc: hasil.dfc,
+        sidikJari: fucomModel.buatSidikJari(perbandinganData),
+        namaResponden,
+        lolosDfc: Number(hasil.dfc) < DFC_THRESHOLD,
+        lolosBatasBobot: bobotDiBawahBatas.length === 0,
+        bobotDiBawahBatas: bobotDiBawahBatas.map(function (item) { return item.nama_kriteria; })
+    };
 }
 
 const PESAN_TOLAK = {
@@ -106,6 +111,11 @@ const fucomController = {
                     dataResponden: {},
                     bobotFinal: [],
                     dfcKonsisten: false,
+                    pemetaanLegacyPhi: false,
+                    previewFUCOM: null,
+                    pilihanPhi: PILIHAN_PHI,
+                    labelPhiTerdekat,
+                    nilaiPhiTerdekat,
                     namaResponden,
                     error: !periode ? 'Belum ada periode seleksi aktif.' : pesanBelumMulai(periode),
                     success: null,
@@ -123,15 +133,28 @@ const fucomController = {
                     nama
                 );
             }
+            const pemetaanLegacyPhi = respondenList.some(function (nama) {
+                return dataPhiLama(dataResponden[nama]);
+            });
 
-            const bobotFinal = await fucomModel.getBobotFinal(periode.id_periode);
+            const bobotFinalTersimpan = await fucomModel.getBobotFinal(periode.id_periode);
 
             let dfcKonsisten = false;
-            if (bobotFinal.length > 0) {
-                dfcKonsisten = parseFloat(bobotFinal[0].nilai_dfc) < DFC_THRESHOLD;
+            if (bobotFinalTersimpan.length > 0) {
+                dfcKonsisten = parseFloat(bobotFinalTersimpan[0].nilai_dfc) < DFC_THRESHOLD;
             }
+            const bobotFinal = pemetaanLegacyPhi ? [] : bobotFinalTersimpan;
 
             const terkunci = await cekTerkunci(periode.id_periode);
+
+            let previewFUCOM = null;
+            const belumFinal = bobotFinalTersimpan.length === 0 || !dfcKonsisten;
+            if (belumFinal && !pemetaanLegacyPhi && respondenList.length === 1) {
+                const data = dataResponden[respondenList[0]];
+                if (data.length === kriteriaList.length - 1) {
+                    previewFUCOM = buatPratinjau(periode.id_periode, respondenList[0], data);
+                }
+            }
 
             res.render('operator/fucom', {
                 user: req.session.user,
@@ -142,6 +165,11 @@ const fucomController = {
                 dataResponden,
                 bobotFinal,
                 dfcKonsisten,
+                pemetaanLegacyPhi,
+                previewFUCOM,
+                pilihanPhi: PILIHAN_PHI,
+                labelPhiTerdekat,
+                nilaiPhiTerdekat,
                 namaResponden,
                 error: req.query.error || null,
                 success: req.query.success || null,
@@ -238,11 +266,14 @@ const fucomController = {
                 return res.redirect('/operator/fucom?error=' + encodeURIComponent('Nama pada profil akun Anda kosong. Isi dulu nama lengkap di menu Profil.'));
             }
 
+            const dataSaatIni = await fucomModel.getPerbandinganByResponden(periode.id_periode, namaLama);
+            const izinkanPerbaikanLegacy = dataPhiLama(dataSaatIni);
             const hasil = await fucomModel.gantiResponden(
                 periode.id_periode,
                 namaBaru,
                 parsed.dataPerbandingan,
-                DFC_THRESHOLD
+                DFC_THRESHOLD,
+                izinkanPerbaikanLegacy
             );
 
             if (!hasil.ok) {
@@ -305,6 +336,34 @@ const fucomController = {
                 return res.redirect('/operator/fucom?error=Pembobotan terkunci karena sudah ada siswa yang ditetapkan Lulus.');
             }
 
+            if (req.body && req.body.id_kriteria_urutan) {
+                const kriteriaList = await fucomModel.getKriteria(periode.id_periode);
+                const parsed = parseDanValidasiPayload(req.body, kriteriaList);
+                if (parsed.errorMsg) {
+                    return res.redirect('/operator/fucom?error=' + encodeURIComponent(parsed.errorMsg));
+                }
+                const nama = await ambilNamaResponden(req);
+                if (!nama) {
+                    return res.redirect('/operator/fucom?error=' + encodeURIComponent('Nama pada profil akun Anda kosong. Isi dulu nama lengkap di menu Profil.'));
+                }
+                const respondenSekarang = await fucomModel.getRespondenList(periode.id_periode);
+                let izinkanPerbaikanLegacy = false;
+                if (respondenSekarang.length) {
+                    const dataLama = await fucomModel.getPerbandinganByResponden(periode.id_periode, respondenSekarang[0]);
+                    izinkanPerbaikanLegacy = dataPhiLama(dataLama);
+                }
+                const simpan = respondenSekarang.length
+                    ? await fucomModel.gantiResponden(periode.id_periode, nama, parsed.dataPerbandingan, DFC_THRESHOLD, izinkanPerbaikanLegacy)
+                    : await fucomModel.simpanResponden(periode.id_periode, nama, parsed.dataPerbandingan, DFC_THRESHOLD);
+                if (!simpan.ok) {
+                    return res.redirect('/operator/fucom?error=' + encodeURIComponent(PESAN_TOLAK[simpan.alasan] || 'Urutan kriteria tidak dapat disimpan.'));
+                }
+                await userModel.logActivity(
+                    req.session.user.id_user,
+                    `Mengurutkan kriteria dan menghitung bobot FUCOM (responden: ${nama})`
+                );
+            }
+
             const respondenList = await fucomModel.getRespondenList(periode.id_periode);
             if (respondenList.length < 1) {
                 return res.redirect(`/operator/fucom?error=Data perbandingan kriteria belum diisi. Silakan input data responden terlebih dahulu.`);
@@ -320,89 +379,75 @@ const fucomController = {
                 periode.id_periode,
                 namaResponden
             );
-
-            const kriteriaOrder = [];
-            perbandinganData.forEach(row => {
-                if (!kriteriaOrder.find(k => k.id_kriteria === row.id_kriteria_asal)) {
-                    kriteriaOrder.push({
-                        id_kriteria: row.id_kriteria_asal,
-                        nama: row.nama_kriteria_asal
-                    });
-                }
-            });
-            const lastRow = perbandinganData[perbandinganData.length - 1];
-            if (
-                lastRow &&
-                !kriteriaOrder.find(k => k.id_kriteria === lastRow.id_kriteria_pembanding)
-            ) {
-                kriteriaOrder.push({
-                    id_kriteria: lastRow.id_kriteria_pembanding,
-                    nama: lastRow.nama_kriteria_pembanding
-                });
+            if (dataPhiLama(perbandinganData)) {
+                return res.redirect('/operator/fucom?error=' + encodeURIComponent('Data lama belum memakai skala dropdown. Pilih ulang tingkat kepentingan setiap pasangan.'));
             }
-            const comparisonValues = perbandinganData.map(row =>
-                parseFloat(row.nilai_perbandingan)
-            );
 
-            const sidikJari = fucomModel.buatSidikJari(perbandinganData);
+            const pratinjau = buatPratinjau(periode.id_periode, namaResponden, perbandinganData);
 
-            const hasil = hitungFUCOM(kriteriaOrder, comparisonValues);
-            const dfc = parseFloat(hasil.dfc);
-
-            if (dfc >= DFC_THRESHOLD) {
-                const dfcTampil = dfc.toFixed(3).replace('.', ',');
-                await userModel.logActivity(
-                    req.session.user.id_user,
-                    `Perhitungan bobot FUCOM ditahan karena DFC tidak konsisten (DFC: ${hasil.dfc})`
-                );
+            if (!pratinjau.lolosDfc || !pratinjau.lolosBatasBobot) {
+                const alasan = [];
+                if (!pratinjau.lolosDfc) alasan.push(`DFC ${Number(pratinjau.dfc).toFixed(3).replace('.', ',')} belum memenuhi batas < 0,025`);
+                if (!pratinjau.lolosBatasBobot) alasan.push('bobot di bawah 3%: ' + pratinjau.bobot
+                    .filter(function (item) { return Number(item.bobot) < BATAS_BOBOT_MINIMUM - 1e-9; })
+                    .map(function (item) { return `${item.nama_kriteria} (${(item.bobot * 100).toFixed(2).replace('.', ',')}%)`; })
+                    .join(', '));
                 return res.redirect('/operator/fucom?error=' + encodeURIComponent(
-                    `Hasil belum konsisten (DFC ${dfcTampil}, syarat di bawah 0,025). Bobot tidak disimpan. Edit nilai perbandingan, lalu hitung ulang.`
+                    alasan.join('. ') + '. Bobot belum dikunci. Perbaiki pilihan perbandingan, lalu hitung ulang.'
                 ));
             }
 
-            const terkecil = hasil.bobot.reduce(function (min, b) {
-                return parseFloat(b.bobot) < parseFloat(min.bobot) ? b : min;
-            }, hasil.bobot[0]);
+            res.redirect('/operator/fucom?success=Pratinjau bobot siap ditinjau. Periksa persentase dan DFC, lalu finalisasi jika sudah sesuai.');
+        } catch (error) {
+            console.error(error);
+            res.redirect('/operator/fucom?error=' + encodeURIComponent('Terjadi kesalahan dalam perhitungan: ' + error.message));
+        }
+    },
 
-            if (parseFloat(terkecil.bobot) < BOBOT_MINIMAL) {
-                const kriteriaTerkecil = kriteriaOrder.find(
-                    k => String(k.id_kriteria) === String(terkecil.id_kriteria)
-                );
-                const namaTerkecil = kriteriaTerkecil ? kriteriaTerkecil.nama : 'salah satu kriteria';
+    async finalisasiBobot(req, res) {
+        try {
+            const periode = await periodeModel.getActivePeriode();
+            if (!periode) return res.redirect('/operator/fucom?error=' + encodeURIComponent('Belum ada periode seleksi aktif.'));
+            if (await cekTerkunci(periode.id_periode)) {
+                return res.redirect('/operator/fucom?error=' + encodeURIComponent('Pembobotan terkunci karena sudah ada siswa yang ditetapkan Lulus.'));
+            }
 
-                const pesan =
-                    `Bobot belum disimpan karena distribusinya terlalu timpang: kriteria "${namaTerkecil}" hanya mendapat bobot ` +
-                    `${persenIndo(terkecil.bobot)} (minimal ${persenIndo(BOBOT_MINIMAL)}). ` +
-                    `Klik Edit pada data responden, turunkan nilai perbandingan yang besar agar lebih seimbang, lalu hitung ulang.`;
+            const respondenList = await fucomModel.getRespondenList(periode.id_periode);
+            if (respondenList.length !== 1) {
+                return res.redirect('/operator/fucom?error=' + encodeURIComponent('Data perbandingan kriteria belum diisi.'));
+            }
+            const data = await fucomModel.getPerbandinganByResponden(periode.id_periode, respondenList[0]);
+            const kriteriaList = await fucomModel.getKriteria(periode.id_periode);
+            if (data.length !== kriteriaList.length - 1 || dataPhiLama(data)) {
+                return res.redirect('/operator/fucom?error=' + encodeURIComponent('Data perbandingan tidak sesuai. Pilih ulang lalu hitung ulang.'));
+            }
 
-                await userModel.logActivity(
-                    req.session.user.id_user,
-                    `Perhitungan bobot FUCOM ditahan karena bobot timpang (${namaTerkecil}: ${persenIndo(terkecil.bobot)}, DFC: ${hasil.dfc})`
-                );
-
-                return res.redirect('/operator/fucom?error=' + encodeURIComponent(pesan));
+            const preview = buatPratinjau(periode.id_periode, respondenList[0], data);
+            if (req.body.sidik_jari !== preview.sidikJari) {
+                return res.redirect('/operator/fucom?error=' + encodeURIComponent('Data perbandingan berubah. Tinjau pratinjau terbaru sebelum finalisasi.'));
+            }
+            if (!preview.lolosDfc || !preview.lolosBatasBobot) {
+                return res.redirect('/operator/fucom?error=' + encodeURIComponent('Pratinjau belum memenuhi syarat DFC dan batas bobot minimum 3%.'));
             }
 
             const tersimpan = await fucomModel.saveBobotFinal(
                 periode.id_periode,
-                hasil.bobot,
-                hasil.dfc,
-                sidikJari
+                preview.bobot,
+                preview.dfc,
+                preview.sidikJari
             );
-
             if (!tersimpan) {
-                return res.redirect('/operator/fucom?error=' + encodeURIComponent('Data perbandingan berubah saat perhitungan berjalan, bobot tidak disimpan. Silakan klik Hitung Bobot FUCOM sekali lagi.'));
+                return res.redirect('/operator/fucom?error=' + encodeURIComponent('Data perbandingan berubah setelah pratinjau dibuat. Hitung ulang sebelum finalisasi.'));
             }
 
             await userModel.logActivity(
                 req.session.user.id_user,
-                `Menghitung bobot kriteria FUCOM (responden: ${namaResponden}, DFC: ${hasil.dfc})`
+                `Finalisasi bobot FUCOM (responden: ${preview.namaResponden}, DFC: ${preview.dfc})`
             );
-
-            res.redirect('/operator/fucom?success=Bobot kriteria berhasil dihitung dan konsisten. Bobot telah dikunci sebagai bobot final.');
+            return res.redirect('/operator/fucom?success=Bobot FUCOM berhasil difinalisasi.');
         } catch (error) {
             console.error(error);
-            res.redirect('/operator/fucom?error=' + encodeURIComponent('Terjadi kesalahan dalam perhitungan: ' + error.message));
+            return res.redirect('/operator/fucom?error=' + encodeURIComponent('Terjadi kesalahan saat finalisasi bobot FUCOM.'));
         }
     }
 };

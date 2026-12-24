@@ -173,6 +173,38 @@ const waspasController = {
         }
     },
 
+    async simpanKeputusan(req, res) {
+        try {
+            const periode = await periodeModel.getActivePeriode();
+            if (!periode || !isPeriodeSudahMulai(periode)) {
+                return redirectError(res, !periode ? 'Belum ada periode seleksi aktif.' : pesanBelumMulai(periode));
+            }
+            if (await cekTerkunci(periode.id_periode)) {
+                return redirectError(res, 'Keputusan tidak dapat diubah karena hasil seleksi sudah difinalisasi.');
+            }
+            const pilihan = req.body.diterima === undefined ? [] :
+                (Array.isArray(req.body.diterima) ? req.body.diterima : [req.body.diterima]);
+            const ids = pilihan.map(Number);
+            if (ids.some(id => !Number.isSafeInteger(id) || id <= 0) || new Set(ids).size !== ids.length) {
+                return redirectError(res, 'Pilihan siswa tidak valid. Muat ulang halaman lalu coba lagi.');
+            }
+            const hasil = await waspasModel.simpanKeputusanPenerimaan(
+                periode.id_periode, ids, Number(periode.kuota_kelas_digital)
+            );
+            if (!hasil.ok) {
+                return redirectError(res, hasil.alasan === 'MELEBIHI_KUOTA'
+                    ? `Pilihan melebihi kuota (${periode.kuota_kelas_digital} siswa).`
+                    : 'Pilihan siswa tidak sesuai dengan hasil ranking terbaru. Hitung ulang WASPAS.');
+            }
+            await userModel.logActivity(req.session.user.id_user,
+                `Menyimpan keputusan penerimaan WASPAS (${ids.length} dari kuota ${periode.kuota_kelas_digital})`);
+            return res.redirect('/operator/waspas?success=' + encodeURIComponent('Keputusan penerimaan berhasil disimpan. Nilai dan peringkat WASPAS tetap.'));
+        } catch (error) {
+            console.error(error);
+            return redirectError(res, 'Terjadi kesalahan sistem saat menyimpan keputusan.');
+        }
+    },
+
     async finalisasi(req, res) {
         try {
             const periode = await periodeModel.getActivePeriode();
@@ -188,7 +220,8 @@ const waspasController = {
                     PERIODE_TIDAK_DITEMUKAN: 'Periode seleksi tidak ditemukan.',
                     SUDAH_FINAL: 'Hasil seleksi sudah difinalisasi sebelumnya.',
                     TIDAK_ADA_HASIL: 'Belum ada hasil perankingan. Jalankan perhitungan WASPAS terlebih dahulu.',
-                    HASIL_USANG: 'Hasil perankingan tidak sesuai dengan data siswa terbaru. Hitung ulang WASPAS sebelum finalisasi.'
+                    HASIL_USANG: 'Hasil perankingan tidak sesuai dengan data siswa terbaru. Hitung ulang WASPAS sebelum finalisasi.',
+                    MELEBIHI_KUOTA: 'Jumlah siswa yang dipilih melebihi kuota. Simpan keputusan dengan jumlah yang sesuai sebelum finalisasi.'
                 };
 
                 return redirectError(res, PESAN[hasil.alasan] || 'Finalisasi gagal.');

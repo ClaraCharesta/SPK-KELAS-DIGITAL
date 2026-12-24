@@ -14,7 +14,9 @@ const { cekBobotFinal } = require('../utils/bobotHelper');
 
 const PESAN_BELUM_ADA_SISWA =
     'Input nilai belum dapat dilakukan karena belum ada data siswa. ' +
-    'Tambahkan data siswa terlebih dahulu di menu Data Siswa.';
+    'Minta admin menambahkan data siswa terlebih dahulu melalui menu Data Siswa.';
+const PESAN_BOBOT_BELUM_FINAL =
+    'Tombol penilaian akan aktif setelah pembobotan FUCOM selesai dan bobot difinalisasi.';
 
 const REGEX_ANGKA_NILAI = /^(\d+([.,]\d*)?|[.,]\d+)$/;
 
@@ -183,7 +185,7 @@ async function hitungTotalSiswa(id_periode) {
 
 function pesanBelumRespon(jumlah) {
     return `Input nilai belum dapat dilakukan karena masih ada ${jumlah} siswa yang belum merespons. ` +
-           'Ubah status minat mereka di menu Data Siswa atau tunggu siswa menjawab.';
+           'Ubah status minat mereka di menu Status Minat Siswa atau tunggu siswa menjawab.';
 }
 
 async function ambilKriteriaPeriode(id_periode) {
@@ -356,6 +358,7 @@ const nilaiController = {
             const statusMinat = akun ? akun.status_minat : null;
 
             const bolehIsi =
+                bobotFinal &&
                 !terkunci &&
                 totalSiswa > 0 &&
                 statusMinat !== 'tidak_berminat' &&
@@ -403,6 +406,10 @@ const nilaiController = {
 
             if (await cekTerkunci(periode.id_periode)) {
                 return redirectError('Nilai tidak dapat diubah karena hasil seleksi telah difinalisasi.');
+            }
+
+            if (!(await cekBobotFinal(periode.id_periode))) {
+                return redirectError(PESAN_BOBOT_BELUM_FINAL);
             }
 
             if ((await hitungTotalSiswa(periode.id_periode)) === 0) {
@@ -477,7 +484,7 @@ const nilaiController = {
             if (siswa.status_minat !== 'berminat') {
                 await conn.rollback();
                 return redirectError(
-                    'Siswa ini masih belum merespons. Ubah status minatnya di menu Data Siswa terlebih dahulu.'
+                    'Siswa ini masih belum merespons. Ubah status minatnya di menu Status Minat Siswa terlebih dahulu.'
                 );
             }
 
@@ -599,6 +606,10 @@ const nilaiController = {
                 return res.status(400).send(!periode ? 'Periode seleksi belum aktif.' : pesanBelumMulai(periode));
             }
 
+            if (!(await cekBobotFinal(periode.id_periode))) {
+                return res.redirect('/operator/nilai?error=' + encodeURIComponent(PESAN_BOBOT_BELUM_FINAL));
+            }
+
             const siswaList = await nilaiController.getSiswaWithAllNilai(periode.id_periode);
             const kriteriaList = await kriteriaModel.getAll(periode.id_periode);
 
@@ -635,6 +646,11 @@ const nilaiController = {
             if (await cekTerkunci(periode.id_periode)) {
                 hapusFileUpload(req);
                 return kembaliError('Nilai tidak dapat diubah karena hasil seleksi telah difinalisasi.');
+            }
+
+            if (!(await cekBobotFinal(periode.id_periode))) {
+                hapusFileUpload(req);
+                return kembaliError(PESAN_BOBOT_BELUM_FINAL);
             }
 
             if ((await hitungTotalSiswa(periode.id_periode)) === 0) {

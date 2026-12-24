@@ -16,6 +16,31 @@ test('WASPAS ranks the higher benefit value first', () => {
     assert.equal(hasil.hasil[0].q, 1);
 });
 
+test('WASPAS uses lambda 0.5 by default and combines WSM and WPM equally', () => {
+    const hasil = hitungWASPAS([
+        { id_siswa: 1, nama: 'Ani', nilai: { 1: 5, 2: 10 } }
+    ], [
+        { id_kriteria: 1, nama_kriteria: 'A', jenis: 'benefit' },
+        { id_kriteria: 2, nama_kriteria: 'B', jenis: 'benefit' }
+    ], [
+        { id_kriteria: 1, nilai_bobot: 0.25 },
+        { id_kriteria: 2, nilai_bobot: 0.75 }
+    ]);
+
+    assert.equal(hasil.lambda, 0.5);
+    assert.equal(hasil.hasil[0].wsm, 1);
+    assert.equal(hasil.hasil[0].wpm, 1);
+    assert.equal(hasil.hasil[0].q, 1);
+});
+
+test('WASPAS accepts an explicit lambda override', () => {
+    const hasil = hitungWASPAS([
+        { id_siswa: 1, nama: 'Ani', nilai: { 1: 5 } }
+    ], kriteriaBenefit, bobotSatu, 0.25);
+
+    assert.equal(hasil.lambda, 0.25);
+});
+
 test('WASPAS normalizes cost criteria so the lower value ranks first', () => {
     const hasil = hitungWASPAS([
         { id_siswa: 1, nama: 'Ani', nilai: { 1: 4 } },

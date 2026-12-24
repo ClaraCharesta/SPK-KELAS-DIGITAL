@@ -7,8 +7,8 @@ const xlsx = require('xlsx');
 const fs = require('fs');
 const { generateTemplateSiswa } = require('../utils/templateGenerator');
 const { cekTerkunci } = require('../utils/lockHelper');
-const { isPeriodeSudahMulai, pesanBelumMulai } = require('../utils/periodeHelper');
 const { cekBobotFinal } = require('../utils/bobotHelper');
+const { isPeriodeSudahMulai, pesanBelumMulai } = require('../utils/periodeHelper');
 
 const REGEX_ANGKA_SAJA = /^[0-9]+$/;
 const REGEX_HURUF_SAJA = /^[A-Za-zÀ-ÖØ-öø-ÿ]+( [A-Za-zÀ-ÖØ-öø-ÿ]+)*$/;
@@ -101,19 +101,11 @@ function sekolahImportBersih(nilai) {
 
 const BATAS_MASSAL = 1000;
 
-const PESAN_BOBOT_BELUM_FINAL =
-    'Data siswa baru bisa diinput setelah pembobotan FUCOM selesai dan konsisten. ' +
-    'Selesaikan dulu di menu Pembobotan Kriteria.';
-
-const PESAN_BOBOT_BELUM_FINAL_AKSI =
-    'Fitur Data Siswa baru bisa digunakan setelah pembobotan FUCOM selesai dan konsisten. ' +
-    'Selesaikan dulu di menu Pembobotan Kriteria.';
-
 const redirectError = (res, pesan) =>
-    res.redirect('/operator/siswa?error=' + encodeURIComponent(pesan));
+    res.redirect('/' + (res.req && res.req.session && res.req.session.user && res.req.session.user.role === 'admin' ? 'admin' : 'operator') + '/siswa?error=' + encodeURIComponent(pesan));
 
 const redirectSuccess = (res, pesan) =>
-    res.redirect('/operator/siswa?success=' + encodeURIComponent(pesan));
+    res.redirect('/' + (res.req && res.req.session && res.req.session.user && res.req.session.user.role === 'admin' ? 'admin' : 'operator') + '/siswa?success=' + encodeURIComponent(pesan));
 
 function hapusFileUpload(req) {
     if (req.file && req.file.path && fs.existsSync(req.file.path)) {
@@ -213,7 +205,7 @@ const siswaController = {
             const dasar = {
                 user: req.session.user,
                 activePage: 'siswa',
-                pageTitle: 'Data Siswa',
+                pageTitle: req.session.user.role === 'operator' ? 'Status Minat Siswa' : 'Data Siswa',
                 filterAwal: req.query.filter || ''
             };
 
@@ -270,10 +262,6 @@ const siswaController = {
                 return redirectError(res, 'Data siswa terkunci karena hasil seleksi telah difinalisasi.');
             }
 
-            if (!(await cekBobotFinal(periode.id_periode))) {
-                return redirectError(res, PESAN_BOBOT_BELUM_FINAL);
-            }
-
             const { nisn, nama, jenis_kelamin, sekolah_asal, pekerjaan_ayah, pekerjaan_ibu, status_pip_pkh } = req.body;
 
             if (!jenis_kelamin) {
@@ -311,7 +299,7 @@ const siswaController = {
                 throw dupErr;
             }
 
-            await userModel.logActivity(req.session.user.id_user, `Operator menambahkan data siswa: ${namaBersih}`);
+            await userModel.logActivity(req.session.user.id_user, `${req.session.user.role === 'admin' ? 'Admin' : 'Operator'} menambahkan data siswa: ${namaBersih}`);
             await waspasModel.invalidateHasilJikaAda(periode.id_periode);
 
             return redirectSuccess(res, 'Data siswa berhasil ditambahkan. Klik "Buat Akun Siswa" untuk membuat akunnya.');
@@ -333,10 +321,6 @@ const siswaController = {
 
             if (await cekTerkunci(periode.id_periode)) {
                 return redirectError(res, 'Data siswa terkunci karena hasil seleksi telah difinalisasi.');
-            }
-
-            if (!(await cekBobotFinal(periode.id_periode))) {
-                return redirectError(res, PESAN_BOBOT_BELUM_FINAL_AKSI);
             }
 
             if (!jenis_kelamin) {
@@ -380,7 +364,7 @@ const siswaController = {
                 );
             }
 
-            await userModel.logActivity(req.session.user.id_user, `Operator memperbarui data siswa: ${namaBersih}`);
+            await userModel.logActivity(req.session.user.id_user, `${req.session.user.role === 'admin' ? 'Admin' : 'Operator'} memperbarui data siswa: ${namaBersih}`);
             await waspasModel.invalidateHasilJikaAda(periode.id_periode);
 
             return redirectSuccess(res, 'Data siswa berhasil diperbarui.');
@@ -392,6 +376,10 @@ const siswaController = {
 
     async ubahMinat(req, res) {
         try {
+            if (!req.session.user || req.session.user.role !== 'operator') {
+                return res.status(403).send('Pengelolaan status minat hanya dapat dilakukan operator.');
+            }
+
             const { id_siswa, status_minat } = req.body;
 
             if (!id_siswa || !['berminat', 'tidak_berminat'].includes(status_minat)) {
@@ -407,9 +395,8 @@ const siswaController = {
             if (await cekTerkunci(periode.id_periode)) {
                 return redirectError(res, PESAN_UBAH_MINAT.PERIODE_FINAL);
             }
-
             if (!(await cekBobotFinal(periode.id_periode))) {
-                return redirectError(res, PESAN_BOBOT_BELUM_FINAL_AKSI);
+                return redirectError(res, 'Status minat baru dapat dikelola setelah pembobotan FUCOM difinalisasi.');
             }
 
             const siswa = await siswaModel.getSiswaById(id_siswa);
@@ -432,7 +419,7 @@ const siswaController = {
 
             await userModel.logActivity(
                 req.session.user.id_user,
-                `Operator mengubah status minat siswa ${siswa.nama} menjadi ${labelStatus}`
+                `${req.session.user.role === 'admin' ? 'Admin' : 'Operator'} mengubah status minat siswa ${siswa.nama} menjadi ${labelStatus}`
             );
 
             await waspasModel.invalidateHasilJikaAda(periode.id_periode);
@@ -450,6 +437,10 @@ const siswaController = {
 
     async ubahMinatMassal(req, res) {
         try {
+            if (!req.session.user || req.session.user.role !== 'operator') {
+                return res.status(403).send('Pengelolaan status minat hanya dapat dilakukan operator.');
+            }
+
             let ids = req.body.id_siswa;
             const statusMinat = req.body.status_minat;
 
@@ -486,9 +477,8 @@ const siswaController = {
             if (await cekTerkunci(periode.id_periode)) {
                 return redirectError(res, PESAN_UBAH_MINAT.PERIODE_FINAL);
             }
-
             if (!(await cekBobotFinal(periode.id_periode))) {
-                return redirectError(res, PESAN_BOBOT_BELUM_FINAL_AKSI);
+                return redirectError(res, 'Status minat baru dapat dikelola setelah pembobotan FUCOM difinalisasi.');
             }
 
             const hasil = await siswaModel.setMinatMassal(ids.map(Number), periode.id_periode, statusMinat);
@@ -502,7 +492,7 @@ const siswaController = {
             if (hasil.diubah > 0) {
                 await userModel.logActivity(
                     req.session.user.id_user,
-                    `Operator menandai ${hasil.diubah} siswa sebagai ${labelStatus} (checklist massal)`
+                    `${req.session.user.role === 'admin' ? 'Admin' : 'Operator'} menandai ${hasil.diubah} siswa sebagai ${labelStatus} (checklist massal)`
                 );
 
                 await waspasModel.invalidateHasilJikaAda(periode.id_periode);
@@ -566,10 +556,6 @@ const siswaController = {
                 return redirectError(res, PESAN_HAPUS_MASSAL.PERIODE_FINAL);
             }
 
-            if (!(await cekBobotFinal(periode.id_periode))) {
-                return redirectError(res, PESAN_BOBOT_BELUM_FINAL_AKSI);
-            }
-
             const hasil = await siswaModel.deleteSiswaMassal(ids.map(Number), periode.id_periode);
 
             if (!hasil.ok) {
@@ -578,7 +564,7 @@ const siswaController = {
 
             await userModel.logActivity(
                 req.session.user.id_user,
-                `Operator menghapus ${hasil.dihapus} data siswa beserta akun dan nilainya (checklist massal)`
+                `${req.session.user.role === 'admin' ? 'Admin' : 'Operator'} menghapus ${hasil.dihapus} data siswa beserta akun dan nilainya (checklist massal)`
             );
 
             await waspasModel.invalidateHasilJikaAda(periode.id_periode);
@@ -614,10 +600,6 @@ const siswaController = {
                 return redirectError(res, 'Data siswa terkunci karena hasil seleksi telah difinalisasi.');
             }
 
-            if (!(await cekBobotFinal(periode.id_periode))) {
-                return redirectError(res, PESAN_BOBOT_BELUM_FINAL_AKSI);
-            }
-
             const siswa = await siswaModel.getSiswaById(id_siswa);
 
             if (!siswa || Number(siswa.id_periode) !== Number(periode.id_periode)) {
@@ -630,7 +612,7 @@ const siswaController = {
                 return redirectError(res, PESAN_HAPUS_SATU[hasil.alasan] || 'Data siswa gagal dihapus.');
             }
 
-            await userModel.logActivity(req.session.user.id_user, `Operator menghapus data siswa: ${siswa.nama}`);
+            await userModel.logActivity(req.session.user.id_user, `${req.session.user.role === 'admin' ? 'Admin' : 'Operator'} menghapus data siswa: ${siswa.nama}`);
             await waspasModel.invalidateHasilJikaAda(periode.id_periode);
 
             return redirectSuccess(res, 'Data siswa berhasil dihapus.');
@@ -646,10 +628,6 @@ const siswaController = {
 
             if (!periode || !isPeriodeSudahMulai(periode)) {
                 return redirectError(res, !periode ? 'Periode seleksi belum aktif.' : pesanBelumMulai(periode));
-            }
-
-            if (!(await cekTerkunci(periode.id_periode)) && !(await cekBobotFinal(periode.id_periode))) {
-                return redirectError(res, PESAN_BOBOT_BELUM_FINAL_AKSI);
             }
 
             await generateTemplateSiswa(res);
@@ -675,11 +653,6 @@ const siswaController = {
             if (await cekTerkunci(periode.id_periode)) {
                 hapusFileUpload(req);
                 return redirectError(res, 'Data siswa terkunci karena hasil seleksi telah difinalisasi.');
-            }
-
-            if (!(await cekBobotFinal(periode.id_periode))) {
-                hapusFileUpload(req);
-                return redirectError(res, PESAN_BOBOT_BELUM_FINAL);
             }
 
             const workbook = xlsx.readFile(req.file.path);
@@ -743,7 +716,7 @@ const siswaController = {
 
             const hasil = await siswaModel.bulkInsert(dataSiswa, periode.id_periode);
 
-            await userModel.logActivity(req.session.user.id_user, `Operator mengimpor ${hasil.berhasil} data siswa dari Excel`);
+            await userModel.logActivity(req.session.user.id_user, `${req.session.user.role === 'admin' ? 'Admin' : 'Operator'} mengimpor ${hasil.berhasil} data siswa dari Excel`);
             await waspasModel.invalidateHasilJikaAda(periode.id_periode);
 
             let pesan = `Import selesai: ${hasil.berhasil} berhasil, ${hasil.gagal} gagal.`;

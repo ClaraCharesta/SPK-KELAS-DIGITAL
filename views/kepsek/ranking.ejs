@@ -99,12 +99,13 @@
                                 <tr><th>Rank</th><th>NISN</th><th>Nama</th><th>WSM</th><th>WPM</th><th>Nilai Q</th><th>Status</th><th>Detail</th></tr>
                             </thead>
                             <tbody id="tabelBodyRanking">
-                                <% hasilRanking.forEach(function(h) {
+                                <% hasilRanking.forEach(function(h, index) {
                                     const wsm = (h.nilai_wsm !== undefined && h.nilai_wsm !== null) ? h.nilai_wsm : h.wsm;
                                     const wpm = (h.nilai_wpm !== undefined && h.nilai_wpm !== null) ? h.nilai_wpm : h.wpm;
                                     const kelasRank = Number(h.ranking) <= 3 ? ' rk-rank-' + Number(h.ranking) : '';
+                                    const batasPenerimaan = index > 0 && hasilRanking[index - 1].status_penerimaan === 'diterima' && h.status_penerimaan !== 'diterima';
                                 %>
-                                    <tr class="baris-siswa" data-nama="<%= h.nama.toLowerCase() %>" data-nisn="<%= h.nisn %>">
+                                    <tr class="baris-siswa <%= batasPenerimaan ? 'batas-penerimaan' : '' %>" data-nama="<%= h.nama.toLowerCase() %>" data-nisn="<%= h.nisn %>">
                                         <td><span class="rk-rank<%= kelasRank %>"><%= h.ranking %></span></td>
                                         <td class="rk-nisn"><%= h.nisn %></td>
                                         <td class="rk-nama"><%= h.nama %></td>

@@ -16,6 +16,10 @@ function urlLogin(req) {
     return `${req.protocol}://${req.get('host')}/login`;
 }
 
+function pathSiswa(req) {
+    return req.session.user.role === 'admin' ? '/admin/siswa' : '/operator/siswa';
+}
+
 const akunSiswaController = {
 
     async generate(req, res) {
@@ -24,7 +28,7 @@ const akunSiswaController = {
 
             if (!periode || !isPeriodeSudahMulai(periode)) {
                 setFlashError(req, !periode ? 'Belum ada periode seleksi aktif.' : pesanBelumMulai(periode));
-                return res.redirect('/operator/siswa');
+                return res.redirect(pathSiswa(req));
             }
 
             const hasil = await akunSiswaService.generateAkunUntukPeriode(
@@ -33,11 +37,11 @@ const akunSiswaController = {
             );
 
             req.session.akunSiswaFlash = akunSiswaService.buatFlash(hasil);
-            return res.redirect('/operator/siswa');
+            return res.redirect(pathSiswa(req));
         } catch (error) {
             console.error('ERROR GENERATE AKUN SISWA:', error);
             setFlashError(req, error.message || 'Terjadi kesalahan saat membuat akun siswa.');
-            return res.redirect('/operator/siswa');
+            return res.redirect(pathSiswa(req));
         }
     },
 
@@ -47,7 +51,7 @@ const akunSiswaController = {
 
             if (!periode) {
                 setFlashError(req, 'Belum ada periode seleksi aktif.');
-                return res.redirect('/operator/siswa');
+                return res.redirect(pathSiswa(req));
             }
 
             const hasil = await akunSiswaService.resetPasswordSiswa(
@@ -57,17 +61,18 @@ const akunSiswaController = {
 
             if (!hasil) {
                 setFlashError(req, 'Akun siswa tidak ditemukan.');
-                return res.redirect('/operator/siswa');
+                return res.redirect(pathSiswa(req));
             }
 
             if (hasil.error) {
                 setFlashError(req, hasil.error);
-                return res.redirect('/operator/siswa');
+                return res.redirect(pathSiswa(req));
             }
 
             const kartu = await akunSiswaModel.getDataKartu(req.params.id_siswa);
 
             return res.render('operator/kartu-akun', {
+                basePath: req.session.user.role === 'admin' ? 'admin' : 'operator',
                 pageTitle: 'Kartu Akun Siswa',
                 periode,
                 urlLogin: urlLogin(req),
@@ -77,7 +82,7 @@ const akunSiswaController = {
         } catch (error) {
             console.error('ERROR RESET PASSWORD SISWA:', error);
             setFlashError(req, 'Terjadi kesalahan saat mereset password.');
-            return res.redirect('/operator/siswa');
+            return res.redirect(pathSiswa(req));
         }
     },
 
@@ -87,12 +92,12 @@ const akunSiswaController = {
 
             if (!periode) {
                 setFlashError(req, 'Belum ada periode seleksi aktif.');
-                return res.redirect('/operator/siswa');
+                return res.redirect(pathSiswa(req));
             }
 
             if (await waspasModel.isFinal(periode.id_periode)) {
                 setFlashError(req, PESAN_KARTU_TERKUNCI);
-                return res.redirect('/operator/siswa');
+                return res.redirect(pathSiswa(req));
             }
 
             const kartuList = await akunSiswaModel.getDataKartuSemua(periode.id_periode);
@@ -103,6 +108,7 @@ const akunSiswaController = {
             );
 
             return res.render('operator/kartu-akun', {
+                basePath: req.session.user.role === 'admin' ? 'admin' : 'operator',
                 pageTitle: 'Kartu Akun Siswa',
                 periode,
                 urlLogin: urlLogin(req),
@@ -121,12 +127,12 @@ const akunSiswaController = {
 
             if (!periode) {
                 setFlashError(req, 'Belum ada periode seleksi aktif.');
-                return res.redirect('/operator/siswa');
+                return res.redirect(pathSiswa(req));
             }
 
             if (await waspasModel.isFinal(periode.id_periode)) {
                 setFlashError(req, PESAN_KARTU_TERKUNCI);
-                return res.redirect('/operator/siswa');
+                return res.redirect(pathSiswa(req));
             }
 
             const kartu = await akunSiswaModel.getDataKartu(req.params.id);
@@ -141,6 +147,7 @@ const akunSiswaController = {
             );
 
             return res.render('operator/kartu-akun', {
+                basePath: req.session.user.role === 'admin' ? 'admin' : 'operator',
                 pageTitle: 'Kartu Akun Siswa',
                 periode,
                 urlLogin: urlLogin(req),

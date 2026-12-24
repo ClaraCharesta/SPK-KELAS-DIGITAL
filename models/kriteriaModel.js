@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { DFC_THRESHOLD } = require('../utils/bobotHelper');
 
 const kriteriaModel = {
     async getAll(id_periode) {
@@ -81,7 +82,7 @@ const kriteriaModel = {
             [id_periode]
         );
         if (rows.length === 0) return false;
-        return parseFloat(rows[0].nilai_dfc) < 0.1;
+        return parseFloat(rows[0].nilai_dfc) < DFC_THRESHOLD;
     },
 
     async createDefault(id_periode) {

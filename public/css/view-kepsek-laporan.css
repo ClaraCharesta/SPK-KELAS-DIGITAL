@@ -86,6 +86,7 @@
         .table-scroll tbody td { padding: 12px 14px; border-bottom: 1px solid #f0f3f8; font-size: 14px; color: #33415c; }
         .table-scroll tbody tr:last-child td { border-bottom: none; }
         .table-scroll tbody tr { transition: background .12s; }
+        .table-scroll tbody tr.batas-penerimaan td { border-top: 3px solid #b3261e; }
         .table-scroll tbody tr:hover { background: #f7faff; }
         .lp-nama { font-weight: 600; color: #0b2545; }
         .lp-nisn, .lp-skor { color: #6b7685; font-variant-numeric: tabular-nums; }

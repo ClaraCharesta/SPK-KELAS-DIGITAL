@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <title>Data Siswa</title>
+    <title><%= pageTitle || 'Data Siswa' %></title>
     <%- include('../partials/head') %>
     <link rel="stylesheet" href="/css/view-operator-siswa.css">
     <link rel="stylesheet" href="/css/admin-siswa.css">
@@ -10,6 +10,9 @@
 
 <body>
 <%
+    const isAdmin = user.role === 'admin';
+    const isOperator = user.role === 'operator';
+    const basePath = isAdmin ? 'admin' : 'operator';
     const R = (typeof ringkasan !== 'undefined' && ringkasan)
         ? ringkasan
         : { total: Array.isArray(siswaList) ? siswaList.length : 0, tanpaAkun: 0, aktif: 0, nonaktif: 0, berminat: 0, tidakBerminat: 0, belumKonfirmasi: 0 };
@@ -18,19 +21,16 @@
     const daftarSiswa = Array.isArray(siswaList) ? siswaList : [];
     const adaKartu = (Number(R.aktif) + Number(R.nonaktif)) > 0;
     const sudahTerkunci = typeof terkunci !== 'undefined' && Boolean(terkunci);
-
-    const bobotOk = (typeof bobotFinal !== 'undefined') ? Boolean(bobotFinal) : false;
-
-    const blokirSiswa = !sudahTerkunci && !bobotOk;
-    const alasanBlokirSiswa = 'Nonaktif: pembobotan FUCOM belum selesai atau belum konsisten';
+    const blokirSiswa = false;
 
     const jumlahSiswaTotal = Number(R.total || daftarSiswa.length || 0);
     const adaSiswa = jumlahSiswaTotal > 0 || daftarSiswa.length > 0;
     const adaBelumRespon = Number(R.belumKonfirmasi || 0) > 0;
-    const blokirNilai = !sudahTerkunci && (!adaSiswa || adaBelumRespon);
-    const alasanBlokirNilai = !adaSiswa
-        ? 'Nonaktif: belum ada data siswa'
-        : 'Nonaktif: masih ada siswa yang belum merespons';
+    const bobotFucomFinal = typeof bobotFinal !== 'undefined' && Boolean(bobotFinal);
+    const blokirNilai = user.role !== 'admin' && !sudahTerkunci && (!bobotFucomFinal || !adaSiswa || adaBelumRespon);
+    const alasanBlokirNilai = !bobotFucomFinal
+        ? 'Nonaktif: pembobotan FUCOM belum final'
+        : (!adaSiswa ? 'Nonaktif: belum ada data siswa' : 'Nonaktif: masih ada siswa yang belum merespons');
 
     function minatEfektif(x) {
         return Boolean(x.punya_akun) ? (x.status_minat || 'belum_respon') : 'belum_respon';
@@ -40,11 +40,14 @@
         return minatEfektif(x) === 'belum_respon';
     }
 
-    const bisaCentang = !sudahTerkunci && !blokirSiswa && daftarSiswa.some(bisaDihapusSiswa);
-
-    const adaYangBisaDicentang = !sudahTerkunci && !blokirSiswa && daftarSiswa.some(function(x) {
+    const minatOperatorAktif = isOperator && bobotFucomFinal && !sudahTerkunci;
+    const bisaCentangHapus = isAdmin && !sudahTerkunci && daftarSiswa.some(bisaDihapusSiswa);
+    const bisaCentangMinat = minatOperatorAktif && daftarSiswa.some(function(x) {
         return Boolean(x.punya_akun) && (x.status_minat || 'belum_respon') === 'belum_respon';
     });
+    const bisaCentang = bisaCentangHapus || bisaCentangMinat;
+
+    const adaYangBisaDicentang = bisaCentangMinat;
 
     const POLA_BARIS = /Baris (?:\d+|\?) [-(]/;
 
@@ -103,14 +106,14 @@
                 <div class="panel-header-row u-style-63d058f849" onclick="document.getElementById('tutorialSiswa').classList.toggle('show')">
                     <div class="panel-header">
                         <div class="stat-icon icon-blue u-style-fef8f8f8f0"><i class="bi bi-question-circle-fill"></i></div>
-                        <h3>Cara Mengelola Data Siswa &amp; Akun</h3>
+                        <h3><%= isAdmin ? 'Cara Mengelola Data Siswa & Akun' : 'Cara Mengelola Status Minat Siswa' %></h3>
                     </div>
                     <i class="bi bi-chevron-down"></i>
                 </div>
 
                 <div id="tutorialSiswa" class="tutorial-content">
                     <ol class="info-alur u-style-3142cc04ee">
-                        <li><strong>Selesaikan pembobotan FUCOM</strong> (hasil konsisten) lebih dulu. Selama belum selesai, <strong>seluruh tombol</strong> di halaman Data Siswa nonaktif.</li>
+                        <% if (isAdmin) { %>
                         <li>Unduh template, isi data siswa, lalu <strong>Import Excel</strong> atau gunakan <strong>Tambah Siswa</strong>.</li>
                         <li>
                             Aturan data: <strong>NISN</strong> harus 10 digit angka dan tidak boleh sama dengan siswa lain.
@@ -121,9 +124,11 @@
                         </li>
                         <li>Klik <strong>Buat Akun Siswa</strong> satu kali, akun dibuat untuk semua siswa yang belum punya akun.</li>
                         <li>Cetak kartu (semua atau per siswa) lalu bagikan kepada siswa melalui saluran yang aman. <strong>Kartu hanya bisa dicetak sebelum hasil difinalisasi.</strong></li>
+                        <% } %>
                         <li>Siswa login, mengganti password awal, lalu menjawab minat dan 3 pertanyaan sendiri.</li>
+                        <% if (isOperator) { %>
                         <li>
-                            Siswa yang masih <strong>Belum merespons</strong> dapat diubah statusnya oleh operator
+                            Setelah pembobotan FUCOM difinalisasi, operator dapat mengubah status siswa yang masih <strong>Belum merespons</strong>
                             menjadi <strong>Berminat</strong> atau <strong>Tidak berminat</strong> lewat tombol di kolom Status Minat.
                             Status yang sudah Berminat atau Tidak berminat tidak dapat diubah lagi.
                         </li>
@@ -134,6 +139,8 @@
                             Siswa yang dikonfirmasi "Tidak berminat" tidak ikut perankingan dan akunnya dinonaktifkan.
                             Gunakan filter "Belum merespons" agar pilihan lebih mudah.
                         </li>
+                        <% } %>
+                        <% if (isAdmin) { %>
                         <li>
                             Untuk <strong>menghapus banyak siswa sekaligus</strong>, centang siswa yang dimaksud
                             (atau centang kotak di header tabel untuk memilih semua yang tampil), lalu klik <strong>Hapus Terpilih</strong>.
@@ -142,13 +149,13 @@
                             Siswa yang status minatnya <strong>sudah terisi</strong> (Berminat atau Tidak berminat)
                             <strong>tidak bisa dicentang dan tidak bisa dihapus</strong>; hanya siswa yang masih "Belum merespons" yang bisa dihapus.
                         </li>
-                        <li>
-                            Pengisian nilai oleh operator (Input/Edit Nilai dan Import Nilai) <strong>tidak berkaitan dengan FUCOM</strong>.
-                            Tombolnya baru aktif setelah <strong>data siswa sudah ada</strong> dan <strong>tidak ada lagi siswa yang Belum merespons</strong>.
-                        </li>
-                        <li>Nilai dapat diubah selama hasil belum difinalisasi. Setiap perubahan mengosongkan hasil ranking dan perlu dihitung ulang.</li>
+                        <% } else { %>
+                        <li>Nilai siswa dan proses perankingan dikelola operator melalui menu terkait.</li>
+                        <% } %>
+                        <% if (isAdmin) { %>
                         <li>Setelah finalisasi, seluruh data terkunci, kartu tidak bisa dicetak lagi, dan siswa hanya melihat pengumuman hasil seleksi.</li>
                         <li>Akun siswa dinonaktifkan otomatis ketika periode seleksinya ditutup (misalnya saat periode baru dibuat).</li>
+                        <% } %>
                     </ol>
                 </div>
             </div>
@@ -191,7 +198,7 @@
                 </div>
             <% } %>
 
-            <% if (typeof akunSiswaFlash !== 'undefined' && akunSiswaFlash) { %>
+            <% if (isAdmin && typeof akunSiswaFlash !== 'undefined' && akunSiswaFlash) { %>
                 <div class="alert <%= akunSiswaFlash.tipe === 'error' ? 'alert-danger' : 'alert-success' %>">
                     <% if (akunSiswaFlash.tipe === 'error') { %>
                         <i class="bi bi-exclamation-circle-fill"></i> <%= akunSiswaFlash.pesan %>
@@ -228,17 +235,18 @@
                     Hasil seleksi sudah difinalisasi. Seluruh data siswa, akun, nilai, dan pencetakan kartu terkunci.
                 </div>
             <% } else { %>
-                <% if (blokirSiswa) { %>
+                <% if (isOperator && !bobotFucomFinal) { %>
                     <div class="alert alert-peringatan">
-                        <i class="bi bi-exclamation-triangle-fill"></i>
-                        Seluruh tombol di halaman Data Siswa <strong>dinonaktifkan</strong> karena pembobotan FUCOM belum selesai atau belum konsisten.
-                        Selesaikan di menu <a href="/operator/fucom" class="u-style-0b87e9e0af">Pembobotan Kriteria</a>.
+                        <i class="bi bi-hourglass-split"></i>
+                        Pengubahan status minat aktif setelah pembobotan FUCOM difinalisasi.
                     </div>
                 <% } %>
                 <% if (blokirNilai) { %>
                     <div class="alert alert-peringatan">
                         <i class="bi bi-exclamation-triangle-fill"></i>
-                        <% if (!adaSiswa) { %>
+                        <% if (!bobotFucomFinal) { %>
+                            Input nilai <strong>dinonaktifkan</strong> sampai operator menyelesaikan pembobotan FUCOM dan bobot dinyatakan final.
+                        <% } else if (!adaSiswa) { %>
                             Input nilai <strong>dinonaktifkan</strong> karena belum ada data siswa.
                         <% } else { %>
                             Input nilai <strong>dinonaktifkan</strong> karena masih ada <strong><%= R.belumKonfirmasi %> siswa</strong> yang belum merespons.
@@ -256,13 +264,14 @@
                     </div>
 
                     <div class="u-style-1e90930a6f">
+                        <% if (isAdmin) { %>
                         <% if (blokirSiswa) { %>
                             <span class="btn-secondary btn-mati link-template"
                                   title="<%= alasanBlokirSiswa %>">
                                 <i class="bi bi-download"></i> Unduh Template
                             </span>
                         <% } else { %>
-                            <a href="/operator/siswa/template" class="btn-secondary link-template">
+                            <a href="/<%= basePath %>/siswa/template" class="btn-secondary link-template">
                                 <i class="bi bi-download"></i> Unduh Template
                             </a>
                         <% } %>
@@ -305,6 +314,7 @@
                                 <% } %>
                             <% } %>
                         <% } %>
+                        <% } %>
                     </div>
                 </div>
 
@@ -328,7 +338,7 @@
                     <span id="hitungTampil" class="info-hitung"></span>
                     <span class="spacer"></span>
 
-                    <% if (adaKartu) { %>
+                    <% if (isAdmin && adaKartu) { %>
                         <% if (sudahTerkunci) { %>
                             <span class="btn-kecil btn-kartu btn-lebar btn-mati" title="Kartu tidak dapat dicetak setelah finalisasi">
                                 <i class="bi bi-lock-fill"></i> Cetak Semua Kartu
@@ -344,7 +354,7 @@
                         <% } %>
                     <% } %>
 
-                    <% if (R.tanpaAkun > 0 && !sudahTerkunci) { %>
+                    <% if (isAdmin && R.tanpaAkun > 0 && !sudahTerkunci) { %>
                         <% if (blokirSiswa) { %>
                             <button type="button" class="btn-primary btn-off" disabled title="<%= alasanBlokirSiswa %>">
                                 <i class="bi bi-person-plus-fill"></i> Buat Akun Siswa (<%= R.tanpaAkun %>)
@@ -356,13 +366,13 @@
                                 </button>
                             </form>
                         <% } %>
-                    <% } else if (R.total > 0) { %>
+                    <% } else if (isAdmin && R.total > 0) { %>
                         <span class="badge-akun aktif"><i class="bi bi-check-circle-fill"></i> Semua siswa sudah punya akun</span>
                     <% } %>
                 </div>
 
-                <% if (bisaCentang) { %>
-                    <form id="formMassal" class="bulk-bar" action="/operator/siswa/minat-massal" method="POST" onsubmit="return kirimMassal(this)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <% if (isOperator && bisaCentangMinat) { %>
+                    <form id="formMassal" class="bulk-bar" action="/<%= basePath %>/siswa/minat-massal" method="POST" onsubmit="return kirimMassal(this)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                         <span class="bulk-info">
                             <i class="bi bi-check2-square"></i>
                             <strong id="jumlahDipilih">0</strong> siswa dipilih
@@ -387,13 +397,12 @@
                                     <i class="bi bi-x-lg"></i> Konfirmasi Tidak Berminat
                                 </button>
                             <% } %>
-                            <button type="submit" form="formHapusMassal" class="btn-massal btn-massal-hapus">
-                                <i class="bi bi-trash-fill"></i> Hapus Terpilih
-                            </button>
                         </div>
                     </form>
+                <% } %>
 
-                    <form id="formHapusMassal" action="/operator/siswa/hapus-massal" method="POST"
+                <% if (isAdmin && bisaCentangHapus) { %>
+                    <form id="formHapusMassal" action="/admin/siswa/hapus-massal" method="POST"
                           onsubmit="return kirimHapusMassal(this)" class="u-style-c8be1ccba6"><input type="hidden" name="_csrf" value="<%= csrfToken %>"></form>
                 <% } %>
 
@@ -415,14 +424,14 @@
                                 <th>Status Akun</th>
                                 <th>Status Minat</th>
                                 <th>Nilai</th>
-                                <th>Aksi</th>
+                                <% if (isAdmin) { %><th>Aksi Admin</th><% } %>
                             </tr>
                         </thead>
 
                         <tbody>
                             <% if (daftarSiswa.length === 0) { %>
                                 <tr>
-                                    <td colspan="11" class="empty-state">Belum ada data siswa. Tambahkan manual atau import dari Excel.</td>
+                                    <td colspan="<%= isAdmin ? 11 : 10 %>" class="empty-state">Belum ada data siswa. <%= isAdmin ? 'Tambahkan manual atau import dari Excel.' : 'Minta admin menambahkan data siswa terlebih dahulu.' %></td>
                                 </tr>
                             <% } %>
 
@@ -435,7 +444,8 @@
                                 const labelMinat = { berminat: 'Berminat', belum_respon: 'Belum merespons', tidak_berminat: 'Tidak berminat' }[minat] || 'Belum merespons';
                                 const kelasMinat = { berminat: 'berminat', belum_respon: 'belum_aktif', tidak_berminat: 'tidak_berminat' }[minat] || 'tanpa_akun';
                                 const bisaNilai = minat !== 'tidak_berminat';
-                                const bisaUbahMinat = punyaAkun && minat === 'belum_respon' && !sudahTerkunci;
+                                const bisaUbahMinat = isOperator && bobotFucomFinal && punyaAkun && minat === 'belum_respon' && !sudahTerkunci;
+                                const bisaCentangBaris = (isAdmin && bisaCentangHapus && bisaDihapusSiswa(s)) || (isOperator && bisaUbahMinat);
 
                                 const bolehHapus = bisaDihapusSiswa(s);
                                 const alasanTidakBolehHapus = 'Tidak dapat dihapus: status minat sudah terisi (' + labelMinat + ')';
@@ -458,12 +468,12 @@
                                     data-minat="<%= minat %>">
 
                                     <td class="col-cek">
-                                        <% if (bisaCentang && bolehHapus) { %>
+                                        <% if (bisaCentangBaris) { %>
                                             <input type="checkbox" class="cek-siswa" value="<%= s.id_siswa %>"
-                                                   data-minat-ok="<%= (bisaUbahMinat && !blokirSiswa) ? '1' : '0' %>"
+                                                   data-minat-ok="<%= bisaUbahMinat ? '1' : '0' %>"
                                                    data-nama-siswa="<%= s.nama || '' %>"
                                                    aria-label="Pilih <%= s.nama %>">
-                                        <% } else if (bisaCentang) { %>
+                                        <% } else if (isAdmin && bisaCentangHapus) { %>
                                             <i class="bi bi-lock-fill cek-terkunci" title="<%= alasanTidakBolehHapus %>"></i>
                                         <% } %>
                                     </td>
@@ -504,7 +514,7 @@
                                                 </div>
                                             <% } else { %>
                                                 <div class="minat-aksi">
-                                                    <form action="/operator/siswa/minat" method="POST"
+                                                    <form action="/<%= basePath %>/siswa/minat" method="POST"
                                                           onsubmit="return confirmDelete(this, 'Ubah status minat siswa ini menjadi Berminat? Siswa akan ikut perankingan dan status ini tidak dapat diubah lagi.')"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                                         <input type="hidden" name="id_siswa" value="<%= s.id_siswa %>">
                                                         <input type="hidden" name="status_minat" value="berminat">
@@ -513,7 +523,7 @@
                                                         </button>
                                                     </form>
 
-                                                    <form action="/operator/siswa/minat" method="POST"
+                                                    <form action="/<%= basePath %>/siswa/minat" method="POST"
                                                           onsubmit="return confirmDelete(this, 'Ubah status minat siswa ini menjadi Tidak berminat? Akun siswa akan dinonaktifkan dan status ini tidak dapat diubah lagi.')"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                                         <input type="hidden" name="id_siswa" value="<%= s.id_siswa %>">
                                                         <input type="hidden" name="status_minat" value="tidak_berminat">
@@ -523,13 +533,15 @@
                                                     </form>
                                                 </div>
                                             <% } %>
-                                        <% } else if (!punyaAkun && !sudahTerkunci) { %>
-                                            <span class="sub-info">Buat akun dulu untuk mengubah status</span>
+                                        <% } else if (isOperator && !punyaAkun && !sudahTerkunci) { %>
+                                            <span class="sub-info">Menunggu admin membuat akun</span>
                                         <% } %>
                                     </td>
 
                                     <td>
-                                        <% if (!bisaNilai) { %>
+                                        <% if (user.role === 'admin') { %>
+                                            <span class="teks-tidak-ikut">Dikelola operator</span>
+                                        <% } else if (!bisaNilai) { %>
                                             <span class="teks-tidak-ikut">Tidak ikut</span>
                                         <% } else if (sudahTerkunci) { %>
                                             <span class="teks-kunci"><i class="bi bi-lock-fill"></i> Terkunci</span>
@@ -544,6 +556,7 @@
                                         <% } %>
                                     </td>
 
+                                    <% if (isAdmin) { %>
                                     <td class="action-cell">
                                         <% if (punyaAkun) { %>
                                             <% if (sudahTerkunci) { %>
@@ -591,7 +604,7 @@
                                                 </button>
 
                                                 <% if (bolehHapus) { %>
-                                                    <form action="/operator/siswa/delete/<%= s.id_siswa %>" method="POST"
+                                                    <form action="/<%= basePath %>/siswa/delete/<%= s.id_siswa %>" method="POST"
                                                           onsubmit="return confirmDelete(this, 'Hapus data siswa ini beserta akun dan nilainya?')"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                                         <button type="submit" class="btn-icon btn-icon-danger" title="Hapus data siswa">
                                                             <i class="bi bi-trash-fill"></i>
@@ -607,11 +620,12 @@
                                             <span class="teks-kunci"><i class="bi bi-lock-fill"></i> Terkunci</span>
                                         <% } %>
                                     </td>
+                                    <% } %>
                                 </tr>
                             <% }); %>
 
                             <tr id="barisKosongCari" class="u-style-c8be1ccba6">
-                                <td colspan="11" class="empty-state">Tidak ada siswa yang cocok dengan pencarian atau filter.</td>
+                                <td colspan="<%= isAdmin ? 11 : 10 %>" class="empty-state">Tidak ada siswa yang cocok dengan pencarian atau filter.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -623,7 +637,7 @@
     </div>
 </div>
 
-<% if (!blokirSiswa && !sudahTerkunci) { %>
+<% if (isAdmin && !sudahTerkunci) { %>
 <div class="modal-overlay" id="modalTambah">
     <div class="modal-box modal-lebar">
         <div class="modal-header">
@@ -631,7 +645,7 @@
             <button type="button" class="modal-close" onclick="tutupModal('modalTambah')">&times;</button>
         </div>
 
-        <form action="/operator/siswa/create" method="POST" class="form-siswa" onsubmit="return validasiFormSiswa(this)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <form action="/<%= basePath %>/siswa/create" method="POST" class="form-siswa" onsubmit="return validasiFormSiswa(this)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <div class="form-grid">
 
                 <div class="form-group">
@@ -700,7 +714,7 @@
             <button type="button" class="modal-close" onclick="tutupModal('modalImport')">&times;</button>
         </div>
 
-        <form action="/operator/siswa/import" method="POST" enctype="multipart/form-data" onsubmit="return prosesImport(this)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <form action="/<%= basePath %>/siswa/import" method="POST" enctype="multipart/form-data" onsubmit="return prosesImport(this)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <p class="import-intro">
                 Pastikan file Excel memiliki kolom NISN, NAMA SISWA, JENIS KELAMIN SISWA, ASAL SEKOLAH,
                 PEKERJAAN AYAH, PEKERJAAN IBU, dan status penerima PIP/PKH sesuai template yang disediakan sistem.
@@ -724,7 +738,7 @@
 </div>
 <% } %>
 
-<% if (!sudahTerkunci && !blokirSiswa) { %>
+<% if (isAdmin && !sudahTerkunci) { %>
 <div class="modal-overlay" id="modalEdit">
     <div class="modal-box modal-lebar">
         <div class="modal-header">
@@ -732,7 +746,7 @@
             <button type="button" class="modal-close" onclick="tutupModal('modalEdit')">&times;</button>
         </div>
 
-        <form action="/operator/siswa/update" method="POST" class="form-siswa" onsubmit="return validasiFormSiswa(this)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <form action="/<%= basePath %>/siswa/update" method="POST" class="form-siswa" onsubmit="return validasiFormSiswa(this)"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <input type="hidden" name="id_siswa" id="edit_id_siswa">
 
             <div class="form-grid">

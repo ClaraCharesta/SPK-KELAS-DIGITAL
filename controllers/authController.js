@@ -37,7 +37,7 @@ async function prosesLoginSiswa(req, res, usernameInput, password) {
 
     if (akun.status_akun !== 'aktif') {
         return res.status(401).render('login', {
-            error: 'Akun Anda sudah dinonaktifkan. Silakan hubungi operator sekolah.'
+            error: 'Akun Anda sudah dinonaktifkan. Silakan hubungi admin sekolah.'
         });
     }
 

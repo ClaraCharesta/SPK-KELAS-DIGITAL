@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { dataPhiLama } = require('../utils/fucomPhi');
 
 const fucomModel = {
     async getKriteria(id_periode) {
@@ -122,7 +123,7 @@ const fucomModel = {
         });
     },
 
-    async gantiResponden(id_periode, namaBaru, dataPerbandingan, dfcThreshold) {
+    async gantiResponden(id_periode, namaBaru, dataPerbandingan, dfcThreshold, izinkanPerbaikanLegacy) {
         return fucomModel.denganKunciPeriode(id_periode, async function (conn) {
             const [rows] = await conn.query(
                 'SELECT DISTINCT nama_responden FROM perbandingan_fucom WHERE id_periode = ?',
@@ -130,7 +131,12 @@ const fucomModel = {
             );
             if (rows.length === 0) return { ok: false, alasan: 'tidak_ada' };
 
-            if (await fucomModel._bobotFinalDi(conn, id_periode, dfcThreshold)) {
+            const [phiRows] = await conn.query(
+                'SELECT nilai_perbandingan FROM perbandingan_fucom WHERE id_periode = ? ORDER BY peringkat_asal ASC',
+                [id_periode]
+            );
+            const dataBenarLegacy = dataPhiLama(phiRows);
+            if (await fucomModel._bobotFinalDi(conn, id_periode, dfcThreshold) && !(izinkanPerbaikanLegacy && dataBenarLegacy)) {
                 return { ok: false, alasan: 'final' };
             }
 

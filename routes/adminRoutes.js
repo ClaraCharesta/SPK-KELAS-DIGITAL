@@ -8,6 +8,10 @@ const kriteriaController = require('../controllers/kriteriaController');
 const logController = require('../controllers/logController');
 const riwayatController = require('../controllers/riwayatController');
 const cekLock = require('../middlewares/lockMiddleware');
+const siswaController = require('../controllers/siswaController');
+const upload = require('../middlewares/uploadMiddleware');
+const validateFileSignature = require('../middlewares/fileSignatureMiddleware');
+const { verifyMultipartCsrf } = require('../middlewares/csrfProtection');
 
 
 router.use(isAuthenticated, checkRole('admin'));
@@ -30,6 +34,15 @@ router.get('/kriteria', kriteriaController.index);
 router.post('/kriteria/create', cekLock, kriteriaController.create);
 router.post('/kriteria/update', cekLock, kriteriaController.update);
 router.post('/kriteria/delete/:id_kriteria', cekLock, kriteriaController.delete);
+
+router.get('/siswa/template', siswaController.downloadTemplate);
+router.get('/siswa', siswaController.index);
+router.post('/siswa/create', cekLock, siswaController.create);
+router.post('/siswa/update', cekLock, siswaController.update);
+router.post('/siswa/delete/:id_siswa', cekLock, siswaController.delete);
+router.post('/siswa/hapus-massal', siswaController.hapusMassal);
+router.post('/siswa/import', cekLock, upload.single('fileExcel'), verifyMultipartCsrf, validateFileSignature, siswaController.importExcel);
+
 
 router.post('/periode/update-kuota', periodeController.updateKuota);
 router.get('/log', logController.index);

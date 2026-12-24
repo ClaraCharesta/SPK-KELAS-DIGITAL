@@ -11,10 +11,12 @@
     const belumRespon = Number(typeof jumlahBelumRespon !== 'undefined' ? jumlahBelumRespon : 0);
 
     const adaSiswa = Array.isArray(siswaList) && siswaList.length > 0;
-    const terblokir = !terkunci && (!adaSiswa || belumRespon > 0);
-    const alasanBlokir = !adaSiswa
+    const terblokir = !terkunci && (!bobotFinal || !adaSiswa || belumRespon > 0);
+    const alasanBlokir = !bobotFinal
+        ? 'Nonaktif: pembobotan FUCOM belum final'
+        : (!adaSiswa
         ? 'Nonaktif: belum ada data siswa'
-        : 'Nonaktif: masih ada ' + belumRespon + ' siswa yang belum merespons';
+        : 'Nonaktif: masih ada ' + belumRespon + ' siswa yang belum merespons');
 
     const daftarKriteria = (typeof kriteriaList !== 'undefined' && Array.isArray(kriteriaList)) ? kriteriaList : [];
     const petaNilai = (typeof nilaiMap !== 'undefined' && nilaiMap) ? nilaiMap : {};
@@ -27,7 +29,7 @@
     const kunciMinat = function(s) { return !s.punya_akun ? 'tanpa_akun' : (s.status_minat || 'belum_respon'); };
 
     const bisaIsi = function(s) {
-        return !terkunci && !terblokir && s.status_minat !== 'tidak_berminat';
+        return bobotFinal && !terkunci && !terblokir && s.status_minat !== 'tidak_berminat';
     };
 
     const skor100 = function(k) {
@@ -68,8 +70,8 @@
                     </div>
                     <div id="tutorialNilai" class="tutorial-content">
                         <ol class="u-style-b2c6e75dab">
-                            <li>Pastikan <strong>data siswa sudah ada</strong> di menu Data Siswa.</li>
-                            <li>Pastikan <strong>tidak ada siswa yang Belum merespons</strong>. Selesaikan di menu Data Siswa (operator dapat mengubah statusnya menjadi Berminat atau Tidak berminat).</li>
+                            <li>Pastikan <strong>pembobotan FUCOM sudah difinalisasi</strong>, lalu pastikan data siswa sudah ada.</li>
+                            <li>Pastikan <strong>tidak ada siswa yang Belum merespons</strong>. Perbarui status minat siswa melalui menu <strong>Status Minat Siswa</strong>.</li>
                             <li>Klik <strong>Unduh Template</strong>, isi nilai sesuai NISN, lalu <strong>Import Nilai (Excel)</strong>. Atau klik ikon pensil untuk mengisi satu per satu.</li>
                             <li>
                                 Aturan nilai: <strong>Akademik dan Psikotes</strong> berskala <strong>0 sampai 100</strong>, boleh desimal memakai <strong>koma atau titik</strong>
@@ -93,14 +95,19 @@
                     <div class="alert u-style-8419b5ba1c">
                         <i class="bi bi-exclamation-triangle-fill"></i>
                         Import nilai dan input nilai dinonaktifkan karena <strong>belum ada data siswa</strong>.
-                        Tambahkan di menu <a href="/operator/siswa" class="u-style-0b87e9e0af">Data Siswa</a>.
+                        Belum ada data siswa. Tunggu admin menginputkan data siswa atau <a href="/admin/siswa" class="u-style-0b87e9e0af">hubungi admin</a>.
+                    </div>
+                <% } else if (!bobotFinal) { %>
+                    <div class="alert u-style-8419b5ba1c">
+                        <i class="bi bi-hourglass-split"></i>
+                        Tombol penilaian belum aktif. Selesaikan pembobotan FUCOM sampai bobot dinyatakan final.
                     </div>
                 <% } else if (belumRespon > 0) { %>
                     <div class="alert u-style-8419b5ba1c">
                         <i class="bi bi-exclamation-triangle-fill"></i>
                         Import nilai dan input nilai dinonaktifkan karena masih ada
                         <strong><%= belumRespon %> siswa</strong> yang belum merespons.
-                        Selesaikan di menu <a href="/operator/siswa" class="u-style-0b87e9e0af">Data Siswa</a>.
+                        Perbarui status minat siswa terlebih dahulu melalui <a href="/operator/siswa" class="u-style-0b87e9e0af">menu Status Minat Siswa</a>.
                     </div>
                 <% } %>
 
@@ -190,9 +197,15 @@
                             <h3><%= terkunci ? 'Nilai Siswa per Kriteria (Terkunci)' : 'Input Nilai Siswa per Kriteria' %></h3>
                         </div>
                         <div class="u-style-48b1cc7758">
-                            <a href="/operator/nilai/template" class="btn-secondary u-style-9130cbb5ce">
-                                <i class="bi bi-download"></i> Unduh Template
-                            </a>
+                            <% if (terblokir) { %>
+                                <button type="button" class="btn-secondary btn-off" disabled title="<%= alasanBlokir %>">
+                                    <i class="bi bi-download"></i> Unduh Template
+                                </button>
+                            <% } else { %>
+                                <a href="/operator/nilai/template" class="btn-secondary u-style-9130cbb5ce">
+                                    <i class="bi bi-download"></i> Unduh Template
+                                </a>
+                            <% } %>
                             <% if (!terkunci) { %>
                                 <% if (terblokir) { %>
                                     <button type="button" class="btn-primary u-style-4f87b55c7c" disabled
@@ -253,7 +266,7 @@
                             </thead>
                             <tbody id="bodyNilai">
                                 <% if (siswaList.length === 0) { %>
-                                    <tr><td colspan="<%= jumlahKolom %>" class="empty-state">Belum ada data siswa. Tambahkan siswa terlebih dahulu di menu Data Siswa.</td></tr>
+                                    <tr><td colspan="<%= jumlahKolom %>" class="empty-state">Belum ada data siswa. Minta admin menambahkan data siswa terlebih dahulu.</td></tr>
                                 <% } %>
 
                                 <% siswaList.forEach(function(s, index) {

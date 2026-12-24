@@ -101,15 +101,15 @@
                         </div>
                         <div class="table-scroll">
                         <table class="data-table">
-                            <thead><tr><th>Rank</th><th>NISN</th><th>Nama</th><th>WSM</th><th>WPM</th><th>Nilai Q</th><th>Status</th></tr></thead>
+                            <thead><tr><th>No.</th><th>NISN</th><th>Nama</th><th>WSM</th><th>WPM</th><th>Nilai Q</th><th>Status</th></tr></thead>
                             <tbody>
-                                <% hasilRanking.forEach(function(h) {
+                                <% hasilRanking.forEach(function(h, index) {
                                     const wsm = (h.nilai_wsm !== undefined && h.nilai_wsm !== null) ? h.nilai_wsm : h.wsm;
                                     const wpm = (h.nilai_wpm !== undefined && h.nilai_wpm !== null) ? h.nilai_wpm : h.wpm;
-                                    const kelasRank = Number(h.ranking) <= 3 ? ' lp-rank-' + Number(h.ranking) : '';
+                                    const batasPenerimaan = index > 0 && hasilRanking[index - 1].status_penerimaan === 'diterima' && h.status_penerimaan !== 'diterima';
                                 %>
-                                    <tr>
-                                        <td><span class="lp-rank<%= kelasRank %>"><%= h.ranking %></span></td>
+                                    <tr class="<%= batasPenerimaan ? 'batas-penerimaan' : '' %>">
+                                        <td><%= index + 1 %></td>
                                         <td class="lp-nisn"><%= h.nisn %></td>
                                         <td class="lp-nama"><%= h.nama %></td>
                                         <td class="lp-skor"><%= (wsm !== undefined && wsm !== null) ? parseFloat(wsm).toFixed(4) : '-' %></td>

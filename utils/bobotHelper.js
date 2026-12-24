@@ -1,6 +1,7 @@
 const db = require('../config/database');
+const { dataPhiLama } = require('./fucomPhi');
 
-const DFC_THRESHOLD = 0.1;
+const DFC_THRESHOLD = 0.025;
 
 async function cekBobotFinal(id_periode) {
     const [[r]] = await db.query(
@@ -10,6 +11,12 @@ async function cekBobotFinal(id_periode) {
 
     if (!r || Number(r.jumlah) === 0) return false;
     if (r.dfc === null || r.dfc === undefined) return false;
+
+    const [phiRows] = await db.query(
+        'SELECT nilai_perbandingan FROM perbandingan_fucom WHERE id_periode = ? ORDER BY peringkat_asal ASC',
+        [id_periode]
+    );
+    if (dataPhiLama(phiRows)) return false;
 
     return parseFloat(r.dfc) < DFC_THRESHOLD;
 }
